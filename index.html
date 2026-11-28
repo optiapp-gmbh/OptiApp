@@ -595,6 +595,10 @@ html[data-gt="light"] ::-webkit-scrollbar-thumb{background:rgba(20,25,34,.2)}
 html[data-gt="light"] .sheet{background:rgba(250,251,253,.97)!important}
 .scrim{background:rgba(5,8,12,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html[data-gt="light"] .scrim{background:rgba(20,25,34,.35)!important}
+/* 29.11.2026 (v1.23): Abstand unten wächst mit der Tableiste mit (Android-Navigationsleiste, größere Systemschrift),
+   sonst lagen in der APK die letzten Kacheln unter der Leiste. --nav-space = Höhe der Leiste + Abstand zum Rand (Skript unten);
+   ohne Skript: 76px + Safe-Area. Durch --fs geteilt, weil main mit der Schriftgröße gezoomt wird. */
+main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom))) + 44px) / var(--fs,1))}
 </style>
 <style id="motion-css">
 /* ===== Animationen Kunden-App (v1.12, 13.11.2026) – nur translate/scale/opacity, kurz, abschaltbar über "Bewegung reduzieren" ===== */
@@ -717,7 +721,7 @@ html[data-gt="light"] .scrim{background:rgba(20,25,34,.35)!important}
         <button class="list-item" style="width:100%;text-align:left" onclick="demoPush()"><div class="grow">Demo: Bewertungs-Benachrichtigung zeigen</div></button>
         <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="resetDemo()"><div class="grow">Demo-Daten zurücksetzen</div></button>
       </div>
-      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.22 · Kundendaten sind Beispieldaten</p>
+      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.23 · Kundendaten sind Beispieldaten</p>
     </section>
   </main>
 
@@ -1795,6 +1799,11 @@ else {const u=S.chat.filter(m=>!m.read&&m.from!=='me').slice(-1)[0], pr=pendingR
   function moveLens(){const b=nav.querySelector('button.on');lens.style.opacity=b?1:0;if(!b||!nav.offsetWidth)return;lens.style.translate=(b.offsetLeft-5)+'px 0';lens.style.width=b.offsetWidth+'px'}
   new MutationObserver(moveLens).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
   addEventListener('resize',moveLens);requestAnimationFrame(moveLens);
+  /* v1.23: tatsächlichen Platzbedarf der Leiste messen (Höhe + Abstand zum unteren Rand inkl. Navigationsleiste) */
+  function navSpace(){if(!nav.offsetHeight)return;const b=parseFloat(getComputedStyle(nav).bottom)||0;
+    document.documentElement.style.setProperty('--nav-space',Math.ceil(nav.offsetHeight+b)+'px')}
+  if(window.ResizeObserver)new ResizeObserver(navSpace).observe(nav);
+  addEventListener('resize',navSpace);addEventListener('orientationchange',navSpace);requestAnimationFrame(navSpace);
   /* Lichtbrechung an den Rändern (nur Chromium, z. B. Chrome, Edge, Android-App) */
   const isChromium=!!window.chrome||!!(navigator.userAgentData&&navigator.userAgentData.brands.some(x=>/Chromium/.test(x.brand)));
   if(!(isChromium&&CSS.supports('backdrop-filter','url(#x)')))return;
