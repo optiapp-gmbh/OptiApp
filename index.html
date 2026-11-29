@@ -721,7 +721,7 @@ main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom
         <button class="list-item" style="width:100%;text-align:left" onclick="demoPush()"><div class="grow">Demo: Bewertungs-Benachrichtigung zeigen</div></button>
         <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="resetDemo()"><div class="grow">Demo-Daten zurücksetzen</div></button>
       </div>
-      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.24 · Kundendaten sind Beispieldaten</p>
+      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.25 · Kundendaten sind Beispieldaten</p>
     </section>
   </main>
 
@@ -773,10 +773,13 @@ function hoursAgo(h){return new Date(Date.now()-h*36e5).toISOString()}
 const today=()=>new Date().isoDay();
 // Gesetzliche Feiertage Österreich (nächste Monate) – im Dashboard änderbar
 const HOLIDAYS=[{date:'2026-10-26',label:'Nationalfeiertag'},{date:'2026-11-01',label:'Allerheiligen'},{date:'2026-12-25',label:'Christtag'},{date:'2026-12-26',label:'Stefanitag'},{date:'2027-01-01',label:'Neujahr'},{date:'2027-01-06',label:'Heilige Drei Könige'}];
+/* 29.11.2026 (v1.25): Demo – die Vollkasko der Sonnenbrille (g2) endet immer in 3 Wochen, damit die Ablauf-Erinnerung sichtbar ist
+   (Kaufdatum = heute + 21 Tage − Standardlaufzeit 12 Monate). */
+const DEMO_KASKO_DATE=(()=>{const d=new Date();d.setDate(d.getDate()+21);d.setMonth(d.getMonth()-12);return d.isoDay()})();
 const DEFAULT = {
   profile:{kdnr:'104772',birth:'1985-09-23',first:'Lukas',last:'Mayr',mail:'lukas.mayr@example.at',phone:'+43 660 123 4567',addr:'Musterweg 3, '+STORES.perg.zip},
   store:null,
-  notif:{chat:true,checkup:true,reminder:true,appt:true,review:true,offers:false},
+  notif:{chat:true,checkup:true,reminder:true,appt:true,review:true,offers:false,kasko:true},
   ui:{theme:'system',fs:1,hc:false},
   storeCfg:{perg:{closed:HOLIDAYS.slice()},dimbach:{closed:HOLIDAYS.slice()}},
   brand:null,
@@ -785,7 +788,7 @@ const DEFAULT = {
      R:{sph:'-1,75',cyl:'-0,50',ax:'175',add:'+1,50'},L:{sph:'-2,00',cyl:'-0,25',ax:'10',add:'+1,50'},pd:'31,5 / 32,0',
      kasko:true,
      purchase:{nr:'R-2026-0314',items:[['Korrektionsfassung',189],['Gleitsichtgläser, entspiegelt (Paar)',598],['Vollkasko 1 Jahr',39]]}},
-    {id:'g2',date:'2025-05-22',
+    {id:'g2',date:DEMO_KASKO_DATE,
      R:{sph:'-1,75',cyl:'-0,50',ax:'175',add:'–'},L:{sph:'-2,00',cyl:'-0,25',ax:'10',add:'–'},pd:'31,5 / 32,0',
      kasko:true,
      purchase:{nr:'R-2025-0522',items:[['Sonnenbrillenfassung',149],['Einstärkengläser, polarisiert (Paar)',238],['Vollkasko 1 Jahr',25]]}}
@@ -841,7 +844,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(OPTIKER.key('app')))}catch(e){}
 const FIRST_RUN=!S;
 if(!S) S=JSON.parse(JSON.stringify(DEFAULT));
-S.ui=S.ui||{theme:'system',fs:1,hc:false}; S.storeCfg=S.storeCfg||{}; (S.tickets||[]).forEach(t=>t.status=normStatus(t.status));
+S.ui=S.ui||{theme:'system',fs:1,hc:false}; if(S.notif&&S.notif.kasko===undefined)S.notif.kasko=true; S.storeCfg=S.storeCfg||{}; (S.tickets||[]).forEach(t=>t.status=normStatus(t.status));
 [S.glasses||[],...(S.family||[]).map(k=>k.glasses||[])].flat().forEach(g=>{if(g.kasko&&typeof g.kasko==='object')g.kasko=true;if(g.purchase)g.purchase.items.forEach(x=>{if(/^Vollkasko \d+ Jahre?$/.test(x[0]))x[0]='Vollkasko 1 Jahr'})});
 // Filial-Einstellungen aus dem Dashboard (Öffnungszeiten, Urlaub, Kontaktdaten) übernehmen
 const STORES_BASE=JSON.parse(JSON.stringify(STORES));
@@ -936,6 +939,29 @@ function dueReminders(){
   return persons().map(p=>({p,due:checkupDue(p)})).filter(x=>x.due&&x.due.days<=90)
     .filter(x=>!S.appts.some(a=>apptTime(a)>=new Date()&&/Augenkontrolle|Brillenglas/.test(a.type)&&((x.p.id==='me'&&!a.for)||a.for===x.p.first)));
 }
+/* Vollkasko-Ablauf (v1.25): Erinnerung 30 Tage vorher, je Brille (auch Familie) */
+function kaskoDue(){
+  if(!S.notif.kasko) return [];
+  return allGlasses().map(({g,p})=>{const k=kaskoInfo(g);return k&&k.active?{g,p,k,days:Math.round((new Date(k.until+'T12:00')-new Date())/864e5)}:null})
+    .filter(x=>x&&x.days<=30).sort((a,b)=>a.days-b.days);
+}
+function kaskoGo(pid){S.who=pid;persist();go('glasses')}
+function icsKasko(gid){
+  const g=findGlasses(gid), k=kaskoInfo(g); if(!k)return; const p=ownerOf(gid), st=curStore();
+  const ymd=d=>d.replace(/-/g,''), nd=new Date(k.until+'T12:00'); nd.setDate(nd.getDate()+1);
+  const p2=n=>String(n).padStart(2,'0'), now=new Date(), stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T'+p2(now.getUTCHours())+p2(now.getUTCMinutes())+'00Z';
+  const who=p.id==='me'?'Ihrer Brille':'der Brille von '+p.first;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//'+OPTIKER.name+'//App//DE','BEGIN:VEVENT','UID:kasko-'+gid+'-'+ymd(k.until)+'@'+OPTIKER.mailDomain,'DTSTAMP:'+stamp,
+    'DTSTART;VALUE=DATE:'+ymd(k.until),'DTEND;VALUE=DATE:'+ymd(nd.isoDay()),'SUMMARY:Vollkasko '+who+' endet – '+OPTIKER.name,
+    'DESCRIPTION:Letzter Tag der Vollkasko '+who+' (gekauft am '+fmtDate(g.date)+'). Schäden bis dahin in der App unter Brillenpass > Vollkasko nutzen melden. '+st.full+', Telefon '+st.tel,
+    'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM','TRIGGER:-P30D','ACTION:DISPLAY','DESCRIPTION:Vollkasko '+who+' endet in 30 Tagen','END:VALARM',
+    'BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:Vollkasko '+who+' endet heute','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})), el=document.createElement('a');
+  el.href=url; el.download='Vollkasko-Ablauf-'+(p.id==='me'?'':p.first+'-')+k.until+'.ics'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast('Kalendereintrag heruntergeladen');
+}
 function renderHome(){
   const h=new Date().getHours();
   document.getElementById('greetName').textContent=(h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend')+', '+S.profile.first;
@@ -943,6 +969,8 @@ function renderHome(){
   document.getElementById('reviewNotice').innerHTML=pr?`<button class="notice" onclick="openSheet('rate',{kind:'store',appt:'${pr.id}'})"><span class="big-star">⭐</span><div class="grow"><b>Wie war Ihr Termin?</b><div class="muted-s">${esc(pr.type)} am ${fmtDate(pr.date)} · Jetzt bewerten</div></div><span class="chev">›</span></button>`:'';
   const rem=dueReminders()[0];
   if(rem) document.getElementById('reviewNotice').innerHTML+=`<button class="notice blue" onclick="openSheet('book',{who:'${rem.p.id}',type:'Augenkontrolle'})"><span class="big-star">👓</span><div class="grow"><b>Sehtest-Erinnerung${rem.p.id==='me'?'':' für '+esc(rem.p.first)}</b><div class="muted-s">${rem.due.days<0?'Seit '+fmtDate(rem.due.date)+' fällig':'Ab '+fmtDate(rem.due.date)+' fällig'} · ${rem.due.months===6?'bei Kindern halbjährlich':'jährliche Kontrolle'} · Termin buchen</div></div><span class="chev">›</span></button>`;
+  const kd=kaskoDue()[0];
+  if(kd) document.getElementById('reviewNotice').innerHTML+=`<button class="notice blue" onclick="kaskoGo('${kd.p.id}')"><span class="big-star">🛡️</span><div class="grow"><b>Vollkasko endet ${kd.days<=0?'heute':kd.days===1?'morgen':'am '+fmtDate(kd.k.until)}</b><div class="muted-s">${kd.p.id==='me'?'Ihre Brille':'Brille von '+esc(kd.p.first)} vom ${fmtDate(kd.g.date)} · Schäden bis dahin melden</div></div><span style="font-size:20px;opacity:.5" aria-hidden="true">›</span></button>`;
   const next=upcoming()[0];
   document.getElementById('heroCard').innerHTML = next
     ? `<div class="label">Nächster Termin</div><div class="big">${fmtDate(next.date,{weekday:'long',day:'numeric',month:'long'})}</div>
@@ -973,7 +1001,7 @@ function renderGlasses(){
         ${i===0&&checkupDue(P)?`<div><span>Nächster Sehtest</span><b>ab ${fmtDate(checkupDue(P).date)}</b></div>`:''}
         <div><span>Vollkasko</span><b style="color:${kaskoActive(g)?'var(--ok)':'var(--muted)'}">${g.kasko?(kaskoActive(g)?'bis '+fmtDate(kaskoInfo(g).until):'abgelaufen'):'keine'}</b></div></div>
       <div class="btn-row"><button class="btn ghost" onclick="openSheet('damage','${g.id}')">Schaden melden</button><button class="btn ghost" onclick="sharePass('${g.id}')">Als PDF teilen</button></div>
-      ${kaskoActive(g)?`<button class="btn outline" onclick="openSheet('kasko','${g.id}')">Vollkasko nutzen</button>`:''}
+      ${kaskoActive(g)?`<button class="btn outline" onclick="openSheet('kasko','${g.id}')">Vollkasko nutzen</button><button class="btn ghost" style="margin-top:10px" onclick="icsKasko('${g.id}')">📅 Ablauf in Kalender eintragen</button>`:''}
       ${docList(g).length?`<button class="btn ghost" style="margin-top:10px" onclick="openSheet('docs','${g.id}')">📄 Dokumente (${docList(g).length})</button>`:''}
     </div>`).join('');
 }
@@ -1102,7 +1130,7 @@ function renderProfile(){
   document.getElementById('headAvatar').textContent=(p.first[0]||'?').toUpperCase();
   const st=curStore();document.getElementById('profStore').textContent=st.full;document.getElementById('profStoreAddr').textContent=st.street+', '+st.zip;
   ['First','Last','Mail','Phone','Addr'].forEach(k=>document.getElementById('p'+k).value=p[k.toLowerCase()]);
-  const n=[['chat','Nachrichten der Filiale','z. B. „Brille abholbereit“'],['checkup','Sehtest-Erinnerung','Jährlich, bei Kindern halbjährlich'],['reminder','Kontaktlinsen-Erinnerung','Wenn Ihr Vorrat zur Neige geht'],['appt','Terminerinnerung','24 h vor Ihrem Termin'],['review','Bewertung nach Termin','Kurze Frage, wie Ihr Besuch war'],['offers','Angebote & News','Neuigkeiten Ihrer Filiale']];
+  const n=[['chat','Nachrichten der Filiale','z. B. „Brille abholbereit“'],['checkup','Sehtest-Erinnerung','Jährlich, bei Kindern halbjährlich'],['reminder','Kontaktlinsen-Erinnerung','Wenn Ihr Vorrat zur Neige geht'],['appt','Terminerinnerung','24 h vor Ihrem Termin'],['kasko','Vollkasko-Ablauf','30 Tage bevor Ihre Vollkasko endet'],['review','Bewertung nach Termin','Kurze Frage, wie Ihr Besuch war'],['offers','Angebote & News','Neuigkeiten Ihrer Filiale']];
   document.getElementById('notifCard').innerHTML=n.map(x=>`<div class="list-item"><div class="grow"><b>${x[1]}</b><div class="muted-s">${x[2]}</div></div><button class="toggle ${S.notif[x[0]]?'on':''}" onclick="toggleNotif('${x[0]}')" aria-label="${x[1]}"></button></div>`).join('');
   document.getElementById('familyCard').innerHTML=`<p class="muted-s" style="margin-bottom:6px">Verwalten Sie Brillen- und Kontaktlinsenpass Ihrer Kinder in Ihrer App.</p>`+(S.family||[]).map(k=>`<div class="list-item"><span class="wav" style="width:36px;height:36px">${esc(k.first[0])}</span><div class="grow"><b>${esc(k.first)} ${esc(k.last)}</b><div class="muted-s">${esc(k.relation)}${k.birth?' · Jg. '+esc(k.birth):''} · ${k.glasses.length?'Brillenpass vorhanden':'noch keine Messwerte'}</div></div><button class="btn ghost" style="width:auto;padding:8px 12px" onclick="setWho('${k.id}');go('glasses')">Ansehen</button><button class="btn ghost" style="width:auto;padding:8px 11px;margin-left:6px;color:var(--danger)" onclick="openSheet('famDel','${k.id}')" aria-label="${esc(k.first)} entfernen">Entfernen</button></div>`).join('')+
     `<button class="btn ghost" style="margin-top:12px" onclick="openSheet('family')">+ Familienmitglied hinzufügen</button>`;
@@ -1220,7 +1248,7 @@ const dashAlive=()=>{try{return Date.now()-(+localStorage.getItem(OPTIKER.key('d
 window.addEventListener('storage',e=>{
   if(e.key!==OPTIKER.key('app')||!e.newValue)return;
   let n;try{n=JSON.parse(e.newValue)}catch(x){return}
-  const before=new Set(S.chat.map(m=>m.id)); S=n; S.ui=S.ui||{theme:'system',fs:1,hc:false};
+  const before=new Set(S.chat.map(m=>m.id)); S=n; S.ui=S.ui||{theme:'system',fs:1,hc:false}; if(S.notif&&S.notif.kasko===undefined)S.notif.kasko=true;
   const fresh=S.chat.filter(m=>!before.has(m.id)&&m.from!=='me');
   if(chatOpen()&&fresh.length){S.chat.forEach(m=>m.read=true);persist()}
   const inp=document.getElementById('chatInput'), keep=inp.value;
@@ -1817,7 +1845,7 @@ function onbNew(){
   S=blankAccount(v('oFirst'),v('oLast'),v('oMail'),v('oTel'));onb.step=2;onbRender();
 }
 function onbStore(id){
-  S.store=id; S.notif.chat=S.notif.review=S.notif.checkup=S.notif.reminder=S.notif.appt=!!onb.consent.push;
+  S.store=id; S.notif.chat=S.notif.review=S.notif.checkup=S.notif.reminder=S.notif.appt=S.notif.kasko=!!onb.consent.push;
   S.consent={terms:true,health:true,date:today()}; S.chat.forEach(m=>{if(m.store!==id&&m.from==='shop')m.store=id});
   persist(); onbEl().classList.remove('on'); render(); go('home'); toast('Willkommen, '+S.profile.first+'!');
 }
