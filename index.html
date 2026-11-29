@@ -721,7 +721,7 @@ main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom
         <button class="list-item" style="width:100%;text-align:left" onclick="demoPush()"><div class="grow">Demo: Bewertungs-Benachrichtigung zeigen</div></button>
         <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="resetDemo()"><div class="grow">Demo-Daten zurücksetzen</div></button>
       </div>
-      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.26 · Kundendaten sind Beispieldaten</p>
+      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.27 · Kundendaten sind Beispieldaten</p>
     </section>
   </main>
 
@@ -832,6 +832,10 @@ const KASKO_DEFAULT={months:12,pct:30,cover:'glass'};
 const SHIP_DEFAULT={on:true,price:4.9,freeFrom:null};
 const shipCfg=()=>Object.assign({},SHIP_DEFAULT,(typeof S!=='undefined'&&S&&S.shipCfg)||{});
 const shipFor=sub=>{const c=shipCfg();return c.freeFrom!=null&&sub>=c.freeFrom?0:+c.price};
+// Treuepass (v1.27): Inhaber legt im Dashboard fest, ob es ihn gibt, wie viele Punkte und welche Belohnung (1 Punkt je Linsen-Bestellung)
+const LOY_DEFAULT={on:true,goal:5,reward:'Pflegemittel-Set gratis'};
+const loyCfg=()=>Object.assign({},LOY_DEFAULT,(typeof S!=='undefined'&&S&&S.loyaltyCfg)||{});
+const loyPrefix=()=>(String(OPTIKER.wmTop||'OPTI').replace(/[^A-Za-zÄÖÜäöü]/g,'').slice(0,4).toUpperCase()||'OPTI');
 const kaskoCfg=()=>Object.assign({},KASKO_DEFAULT,(typeof S!=='undefined'&&S&&S.kaskoCfg)||{});
 const eurK=v=>v.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
 const glassPrice=g=>{const it=((g.purchase||{}).items||[]).find(x=>/gläser|glas/i.test(x[0])&&!/kasko/i.test(x[0]));return it?it[1]:null};
@@ -920,7 +924,7 @@ function render(){applyStoreCfg();applyUI();document.getElementById('pillName').
 const ICON_GLASSES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="14" r="4"/><circle cx="17.5" cy="14" r="4"/><path d="M10.5 14h3M2.5 14 4 8M21.5 14 20 8"/></svg>';
 const ICON_LENS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-const stamps=(mini)=>{const Y=S.loyalty;let h='';for(let i=0;i<Y.goal;i++)h+=`<span class="stamp ${i<Y.points?'on':''}">${mini?'':CHECK}</span>`;return `<div class="stamps ${mini?'mini':''}">${h}</div>`};
+const stamps=(mini)=>{const Y=S.loyalty,G=loyCfg().goal;let h='';for(let i=0;i<G;i++)h+=`<span class="stamp ${i<Y.points?'on':''}">${mini?'':CHECK}</span>`;return `<div class="stamps ${mini?'mini':''}">${h}</div>`};
 const persons=()=>[{id:'me',first:S.profile.first,last:S.profile.last,relation:'Ich',glasses:S.glasses,lenses:S.lenses},...(S.family||[])];
 const curP=()=>persons().find(p=>p.id===S.who)||persons()[0];
 const allGlasses=()=>persons().flatMap(p=>p.glasses.map(g=>({g,p})));
@@ -986,7 +990,7 @@ function renderHome(){
     <button class="tile" onclick="go('glasses')"><span class="ic">${ICON_GLASSES}</span><b>Brillenpass</b><span class="muted-s">${g?'Werte vom '+fmtDate(g.date):'Noch keine Werte'}</span></button>
     <button class="tile" onclick="go('lenses')"><span class="ic" style="background:var(--accent-soft);color:var(--accent)">${ICON_LENS}</span><b>Kontaktlinsen&shy;pass</b>
       <span class="muted-s ${S.lenses&&low?'warn':''}">${!S.lenses?'Noch keine Linsen hinterlegt':low?'Vorrat: noch '+st.days+' Tage':'Vorrat ausreichend'}</span>
-      ${V?`<span class="badge warn" style="align-self:flex-start">🎁 Gutschein bereit</span>`:stamps(true)}</button>`;
+      ${V?`<span class="badge warn" style="align-self:flex-start">🎁 Gutschein bereit</span>`:loyCfg().on?stamps(true):''}</button>`;
 }
 
 function rxTable(R,L,cols){
@@ -1020,7 +1024,7 @@ function renderLenses(){
   if(curP().id!=='me'){const P=curP();
     document.getElementById('lensesContent').innerHTML=whoBar()+(P.lenses?'':`<div class="card mt"><b>Für ${esc(P.first)} sind keine Kontaktlinsen hinterlegt</b><p class="muted-s" style="margin-top:4px">Sie interessieren sich für Kontaktlinsen${P.relation==='Tochter'||P.relation==='Sohn'?' oder Myopie-Management für Ihr Kind':''}? Wir beraten Sie gerne.</p><button class="btn accent" style="margin-top:14px" onclick="openSheet('book')">Beratungstermin buchen</button></div>`);return}
   if(!S.lenses){document.getElementById('lensesContent').innerHTML=whoBar()+`<div class="card mt"><b>Noch keine Kontaktlinsen hinterlegt</b><p class="muted-s" style="margin-top:4px">Nach der Anpassung in der Filiale sehen Sie hier Ihre Linsenwerte, den Vorrat und den Treuepass.</p><button class="btn accent" style="margin-top:14px" onclick="openSheet('book')">Kontaktlinsen-Anpassung buchen</button></div>`;return}
-  const L=S.lenses, Y=S.loyalty, st=lensStock(), low=st.days<=30, left=Y.goal-Y.points;
+  const L=S.lenses, Y=S.loyalty, C=loyCfg(), pts=Math.min(Y.points,C.goal), st=lensStock(), low=st.days<=30, left=Math.max(1,C.goal-pts);
   document.getElementById('lensesContent').innerHTML=whoBar()+`
     <div class="card mt">
       <div class="row"><div class="grow"><h3>${LENS_KIND[L.kind]}</h3><div class="muted-s">${esc(L.wear)} · ${LENS_HINT[L.kind]}</div></div><span class="badge ok">Aktiv</span></div>
@@ -1029,14 +1033,14 @@ function renderLenses(){
       <button class="btn accent" style="margin-top:16px" onclick="openSheet('order')">Kontaktlinsen nachbestellen</button>
     </div>
 
-    <h2>Treuepass</h2>
+    ${C.on||Y.vouchers.length?`<h2>${C.on?'Treuepass':'Ihre Gutscheine'}</h2>
     <div class="card">
-      <div class="row"><div class="grow"><b>${Y.points} von ${Y.goal} Punkten</b><div class="muted-s">1 Punkt pro Kontaktlinsen-Bestellung</div></div></div>
+      ${C.on?`<div class="row"><div class="grow"><b>${pts} von ${C.goal} Punkten</b><div class="muted-s">1 Punkt pro Kontaktlinsen-Bestellung</div></div></div>
       ${stamps(false)}
-      <p class="muted-s mt">${left===Y.goal&&!Y.vouchers.length?'Sammeln Sie Punkte mit jeder Nachbestellung.':''}${left<Y.goal||Y.vouchers.length?`Noch <b>${left}</b> Bestellung${left===1?'':'en'} bis: <b>${esc(Y.reward)}</b>`:''}</p>
-      ${Y.vouchers.map(v=>`<div class="voucher"><div class="muted-s">Ihr Gutschein · ${esc(Y.reward)}</div><code>${v.code}</code><div class="muted-s" style="margin-top:4px">In der Filiale vorzeigen</div>
+      <p class="muted-s mt">${pts===0&&!Y.vouchers.length?'Sammeln Sie Punkte mit jeder Nachbestellung.':''}${pts>0||Y.vouchers.length?`Noch <b>${left}</b> Bestellung${left===1?'':'en'} bis: <b>${esc(C.reward)}</b>`:''}</p>`:''}
+      ${Y.vouchers.map(v=>`<div class="voucher"><div class="muted-s">Ihr Gutschein · ${esc(v.reward||C.reward)}</div><code>${v.code}</code><div class="muted-s" style="margin-top:4px">In der Filiale vorzeigen</div>
         <button class="btn ghost" style="margin-top:10px;padding:10px" onclick="redeem('${v.code}')">Als eingelöst markieren</button></div>`).join('')}
-    </div>
+    </div>`:''}
 
     <h2>Vorrat</h2>
     <div class="card">
@@ -1651,7 +1655,7 @@ function sheetOrder(){
       <div class="row mt"><span class="grow">Versand</span><b id="ship"></b></div>
       <div class="row mt" style="font-size:18px"><span class="grow"><b>Gesamt</b></span><b id="tot"></b></div>
     </div>
-    <p class="muted-s" style="margin-top:14px">⭐ Diese Bestellung bringt Ihnen <b>1 Treuepunkt</b> (${S.loyalty.points}/${S.loyalty.goal}).</p>
+    ${loyCfg().on?`<p class="muted-s" style="margin-top:14px">⭐ Diese Bestellung bringt Ihnen <b>1 Treuepunkt</b> (${Math.min(S.loyalty.points,loyCfg().goal)}/${loyCfg().goal}).</p>`:''}
     <button class="btn accent mt" style="margin-top:10px" onclick="submitOrder()">Kostenpflichtig bestellen</button>
     <p class="muted-s" style="text-align:center;margin-top:10px">Bezahlung bei Abholung bzw. per Rechnung</p>`);
   updOrder();
@@ -1674,17 +1678,17 @@ function submitOrder(){
   const oSub=S.lenses.price*2*qty, oShip=delivery==='ship'?shipFor(oSub):0;
   S.tickets.unshift({id:'t'+Date.now(),kind:'Bestellung',title:`${2*qty}× Kontaktlinsen (${LENS_KIND[S.lenses.kind].split(' ')[0]})`,status:'Offen',date:today(),
     delivery:delivery==='ship'?'Versand nach Hause':'Abholung in '+curStore().name,ship:oShip,sum:Math.round((oSub+oShip)*100)/100});
-  const Y=S.loyalty; Y.points++; let full=false;
-  if(Y.points>=Y.goal){Y.points=0;full=true;Y.vouchers.push({code:'FALK-'+String(Date.now()).slice(-4),date:today()})}
+  const Y=S.loyalty, C=loyCfg(); let full=false;
+  if(C.on){Y.points++; if(Y.points>=C.goal){Y.points=0;full=true;Y.vouchers.push({code:loyPrefix()+'-'+String(Date.now()).slice(-4),date:today(),reward:C.reward})}}
   persist();
   const pick=delivery!=='ship', sn=curStore().name;
   setTimeout(()=>addMsg({from:'status',icon:'🛒',title:'Bestellung eingegangen',text:`${2*qty} Boxen Kontaktlinsen – wir bereiten alles vor.`},false),0);
   setTimeout(()=>addMsg(pick?{from:'status',icon:'✅',title:'Ihre Kontaktlinsen sind abholbereit',text:'Sie können die Linsen ab sofort in der Filiale '+sn+' abholen.',action:['Öffnungszeiten',"go('store')"]}
     :{from:'status',icon:'📦',title:'Ihre Kontaktlinsen sind unterwegs',text:'Das Paket wurde versendet und kommt in 2–3 Werktagen.'}),8000);
   const msg=delivery==='ship'?'Ihre Linsen werden in 2–3 Werktagen geliefert.':'Wir benachrichtigen Sie, sobald Ihre Linsen in der Filiale '+curStore().name+' abholbereit sind.';
-  successView('Bestellung erhalten',msg+' Sie erhalten eine Nachricht im Chat.<br><br>'+(full
-    ?`<b>🎉 Treuepass voll!</b> Ihr Gutschein für „${esc(Y.reward)}“ liegt im Kontaktlinsenpass bereit.`
-    :`<b>+1 Treuepunkt</b> – jetzt ${Y.points} von ${Y.goal}.`));
+  successView('Bestellung erhalten',msg+' Sie erhalten eine Nachricht im Chat.'+(!C.on?'':'<br><br>'+(full
+    ?`<b>🎉 Treuepass voll!</b> Ihr Gutschein für „${esc(C.reward)}“ liegt im Kontaktlinsenpass bereit.`
+    :`<b>+1 Treuepunkt</b> – jetzt ${Y.points} von ${C.goal}.`)));
 }
 
 /* --- Termin buchen --- */
