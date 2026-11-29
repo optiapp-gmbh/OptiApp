@@ -131,7 +131,8 @@ tbody tr:hover td,tbody tr[aria-selected="true"] td{background:var(--surface-2)}
 .leads td{vertical-align:top}.leads .txt{padding:6px 8px;font-size:14px}.leads td .acts{flex-wrap:nowrap}
 .antr .who{font-size:13px;color:var(--muted)}
 .stsel{min-width:150px;font-weight:700}.stsel.b-ok{color:var(--ok)}.stsel.b-warn{color:var(--warn)}.stsel.b-pilot{color:var(--lens)}
-.txt.late{border-color:var(--warn)}.lnote{display:block;margin-top:4px;font-size:13px;color:var(--muted);max-width:340px;white-space:pre-line}
+.txt.late{border-color:var(--warn)}
+.paidd{display:flex;flex-direction:column;gap:3px;min-width:140px}.paidd .txt{padding:4px 8px;font-size:14px;border-color:rgba(30,149,102,.45)}.lnote{display:block;margin-top:4px;font-size:13px;color:var(--muted);max-width:340px;white-space:pre-line}
 .name a{color:inherit}
 .ncnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:#F0643C;color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
 .supbox{margin-top:18px;padding:0;display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 290px);min-height:460px;overflow:hidden}
@@ -284,7 +285,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
   <span class="grow"></span><span class="gt-mount" title="Darstellung"></span><a class="weblink" href="../website/" target="_blank" rel="noopener">Website ↗</a><button class="btn" onclick="logout()">Abmelden</button>
 </div></header>
 <main class="main" id="app"></main>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung-Prototyp v0.14 · Alle Daten sind Beispieldaten.</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung-Prototyp v0.15 · Alle Daten sind Beispieldaten.</p>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><button class="btn" onclick="window.print()">Drucken / als PDF speichern</button><button class="btn" onclick="closeInv()">Schließen</button></div><div id="invDoc"></div></div></div>
 <script>
 /* OptiApp-Verwaltung (Prototyp). Optik Falkner = Live-Daten aus dem Prototyp im selben Browser; alle anderen Optiker sind erfundene Demo-Daten. */
@@ -474,7 +475,7 @@ const fmtIn=n=>n?n.toLocaleString('de-AT',{minimumFractionDigits:2,maximumFracti
 const tariff=id=>B.tariffs[id]||{store:0,cust:0};
 const periodKey=i=>{const d=MONTHS[i];return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const monthEnd=i=>new Date(MONTHS[i].getFullYear(),MONTHS[i].getMonth()+1,0);
-const fmtD=d=>new Date(d).toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtD=d=>new Date(/^\d{4}-\d\d-\d\d$/.test(d)?d+'T12:00':d).toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric'});
 const custAt=(o,i)=>o.reg.slice(0,i+1).reduce((a,b)=>a+b,0);
 const startIdx=o=>11+o.since;
 function parseMoney(v){v=String(v).trim().replace(/\s|€/g,'');if(v.indexOf(',')>-1)v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isFinite(n)&&n>=0?Math.round(n*10000)/10000:0}
@@ -544,12 +545,12 @@ const invPay=v=>(v.to&&v.to.pay)||adr(v.opt).pay||'invoice';
 let imenuEl=null;
 function closeIMenu(){if(!imenuEl)return;const b=document.getElementById('km-'+imenuEl.dataset.nr);if(b)b.setAttribute('aria-expanded','false');imenuEl.remove();imenuEl=null}
 function invMenu(ev,nr){ev.stopPropagation();const btn=ev.currentTarget,was=imenuEl&&imenuEl.dataset.nr===nr;closeIMenu();if(was)return;const v=B.invoices.find(x=>x.nr===nr);if(!v)return;
-  const items=[];if(!v.storno)items.push(['paid',v.paid?'Als offen markieren':'Als bezahlt markieren']);items.push(['view','Ansehen / PDF']);if(!v.storno)items.push(['storno','Stornieren']);
+  const items=[];if(!v.storno)items.push(['paid',v.paid?'Als offen markieren':'Als bezahlt markieren']);if(!v.storno&&v.paid)items.push(['paiddate','Bezahldatum ändern']);items.push(['view','Ansehen / PDF']);if(!v.storno)items.push(['storno','Stornieren']);
   const m=document.createElement('div');m.className='imenu';m.setAttribute('role','menu');m.dataset.nr=nr;
   m.innerHTML=items.map(([k,t])=>`<button type="button" role="menuitem" class="imi" data-k="${k}">${t}</button>`).join('');
   m.addEventListener('click',e=>{const b=e.target.closest('.imi');if(!b)return;e.stopPropagation();const k=b.dataset.k;
     if(k==='storno'&&!b.dataset.arm){b.dataset.arm='1';b.textContent='Wirklich stornieren?';b.classList.add('arm');return}
-    closeIMenu();if(k==='paid')togglePaid(nr);else if(k==='view')openInv(nr);else{stornoArm=nr;stornoInv(nr)}});
+    closeIMenu();if(k==='paiddate'){const f=document.getElementById('pd-'+nr);if(f){f.focus();try{f.showPicker()}catch(x){}}}else if(k==='paid')togglePaid(nr);else if(k==='view')openInv(nr);else{stornoArm=nr;stornoInv(nr)}});
   document.body.appendChild(m);imenuEl=m;btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;let top=r.bottom+6;
   if(top+h>innerHeight-8&&r.top-h-6>8){top=r.top-h-6;m.classList.add('up')}
@@ -560,7 +561,14 @@ document.addEventListener('keydown',e=>{if(!imenuEl)return;
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const its=[...imenuEl.querySelectorAll('.imi')];let i=its.indexOf(document.activeElement);i=(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length;its[i].focus()}
   else if(e.key==='Tab')closeIMenu()});
 addEventListener('scroll',e=>{if(imenuEl&&!(e.target.closest&&e.target.closest('.imenu')))closeIMenu()},true);addEventListener('resize',closeIMenu);
-function togglePaid(nr){const v=B.invoices.find(x=>x.nr===nr);if(!v||v.storno)return;v.paid=v.paid?null:new Date().toISOString();saveB();flash=['ok','Rechnung '+nr+(v.paid?' als bezahlt markiert.':' wieder als offen markiert.')];renderInv(true)}
+/* 29.11.2026 (v0.15): Bezahldatum als Tag ohne Uhrzeit (keine Zeitzonen-Verschiebung), nachträglich änderbar */
+const paidDay=v=>v.paid?(/^\d{4}-\d\d-\d\d$/.test(v.paid)?v.paid:new Date(v.paid).isoDay()):'';
+const invDay=v=>/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:new Date(v.date).isoDay();
+let payErr=null;
+function setPaid(nr,el){payErr=null;const v=B.invoices.find(x=>x.nr===nr);if(!v||v.storno||!v.paid)return;const d=el.value,today=new Date().isoDay();
+  if(!d||d>today||d<invDay(v)){flash=null;payErr=[nr,!d?'Bitte ein Bezahldatum angeben.':d>today?'Nicht in der Zukunft.':'Nicht vor dem Rechnungsdatum ('+fmtD(invDay(v))+').'];renderInv();const f=document.getElementById('pd-'+nr);if(f)f.focus();return}
+  v.paid=d;saveB();flash=['ok','Rechnung '+nr+': Bezahldatum auf '+fmtD(d)+' geändert.'];renderInv(true)}
+function togglePaid(nr){payErr=null;const v=B.invoices.find(x=>x.nr===nr);if(!v||v.storno)return;v.paid=v.paid?null:new Date().isoDay();saveB();flash=['ok','Rechnung '+nr+(v.paid?' als bezahlt markiert.':' wieder als offen markiert.')];renderInv(true)}
 function openInv(nr){const v=B.invoices.find(x=>x.nr===nr);if(!v)return;document.getElementById('invDoc').innerHTML=invHTML(v);const m=document.getElementById('modal');m.hidden=false;document.title=v.nr+' – OptiApp';m.querySelector('.mbar .btn').focus()}
 function closeInv(){document.getElementById('modal').hidden=true;document.title='OptiApp Verwaltung'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('modal').hidden)closeInv()});
@@ -590,7 +598,7 @@ function renderInv(keepFocus){
   <div class="card" style="margin-top:14px"><h2>Erstellte Rechnungen</h2><div class="sub">${invs.length?invs.length+' Rechnung'+(invs.length>1?'en':'')+', neueste zuerst':'Noch keine Rechnungen erstellt.'}</div>
     ${invs.length?`<div class="tblwrap"><table class="inv"><thead><tr><th>Nummer</th><th>Datum</th><th>Optiker</th><th>Zeitraum</th><th class="num">Netto</th><th class="num">Brutto</th><th>Zahlung</th><th>Status</th><th class="num"></th></tr></thead><tbody>
     ${invs.map(v=>`<tr class="${v.storno?'strike':''}"><td><b>${v.nr}</b></td><td>${fmtD(v.date)}</td><td>${esc(v.optName)}</td><td>${v.periodTxt}</td><td class="num amt">${eur(v.net)}</td><td class="num amt">${eur(v.gross)}</td>
-      <td>${payBadge(invPay(v))}</td><td>${v.storno?'<span class="badge b-mute">Storniert</span>':v.paid?`<span class="badge b-ok">Bezahlt ${fmtD(v.paid)}</span>`:v.due.slice(0,10)<new Date().isoDay()?'<span class="badge b-warn">Überfällig</span>':'<span class="badge b-warn" style="background:var(--mute-bg);color:var(--ink)">Offen</span>'}</td>
+      <td>${payBadge(invPay(v))}</td><td>${v.storno?'<span class="badge b-mute">Storniert</span>':v.paid?`<label class="paidd"><span class="badge b-ok" style="align-self:flex-start">Bezahlt am</span><input class="txt" type="date" id="pd-${v.nr}" value="${paidDay(v)}" min="${invDay(v)}" max="${new Date().isoDay()}" aria-label="Bezahldatum Rechnung ${v.nr}" onchange="setPaid('${v.nr}',this)">${payErr&&payErr[0]===v.nr?`<span class="hint" role="alert" style="color:var(--warn);font-weight:700">${esc(payErr[1])}</span>`:''}</label>`:v.due.slice(0,10)<new Date().isoDay()?'<span class="badge b-warn">Überfällig</span>':'<span class="badge b-warn" style="background:var(--mute-bg);color:var(--ink)">Offen</span>'}</td>
       <td class="num"><div class="acts"><button class="btn sm kebab" id="km-${v.nr}" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für Rechnung ${v.nr}" title="Aktionen" onclick="invMenu(event,'${v.nr}')">☰</button></div></td></tr>`).join('')}
     </tbody><tfoot>${(()=>{const ok=invs.filter(v=>!v.storno),st=invs.length-ok.length;return `<tr><td colspan="4">Gesamt (${ok.length} Rechnung${ok.length===1?'':'en'}${st?', ohne '+st+' storniert'+(st>1?'e':'e'):''})</td><td class="num">${eur(r2(ok.reduce((a,v)=>a+v.net,0)))}</td><td class="num">${eur(r2(ok.reduce((a,v)=>a+v.gross,0)))}</td><td></td><td colspan="2" class="hint" style="font-weight:700">offen: ${eur(r2(ok.filter(v=>!v.paid).reduce((a,v)=>a+v.gross,0)))} brutto</td></tr>`})()}</tfoot></table></div>`:''}
     <p class="note">${missCount()?`Noch ${missCount()} Angaben offen (Absender, Bankdaten, Rechnungsadressen). Bitte unter <a href="#firma" onclick="go('firma');return false">Firmendaten</a> und <a href="#kunden" onclick="go('kunden');return false">Kundendaten</a> ausfüllen, sonst erscheinen sie gelb auf der Rechnung.`:'Firmendaten und Rechnungsadressen sind vollständig.'}</p></div>`;
