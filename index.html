@@ -721,7 +721,7 @@ main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom
         <button class="list-item" style="width:100%;text-align:left" onclick="demoPush()"><div class="grow">Demo: Bewertungs-Benachrichtigung zeigen</div></button>
         <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="resetDemo()"><div class="grow">Demo-Daten zurücksetzen</div></button>
       </div>
-      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.23 · Kundendaten sind Beispieldaten</p>
+      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.24 · Kundendaten sind Beispieldaten</p>
     </section>
   </main>
 
@@ -1722,19 +1722,38 @@ function submitBook(){
 }
 
 /* ===================== Erststart ===================== */
-let onb={step:0,mode:null,consent:{terms:false,health:false,push:true}};
+/* 29.11.2026 (v1.24): Vor der Anmeldung wählt der Kunde seinen Optiker (Schritt 'wahl'); nicht dabei → Antrag ('antrag'),
+   landet in der Verwaltung unter „Interessenten“ (Prototyp: gemeinsamer Speicher optiapp-antraege im selben Browser). */
+let onb={step:'wahl',mode:null,consent:{terms:false,health:false,push:true},q:''};
+try{if(sessionStorage.getItem('optiapp-wahl')===OPTIKER.id){onb.step=0;sessionStorage.removeItem('optiapp-wahl')}}catch(e){}
 const onbEl=()=>document.getElementById('onb');
 function onbShow(){onbEl().classList.add('on');onbRender()}
 function onbSteps(n){return `<div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}
 function onbRender(){
   const logo=document.querySelector('.falcon img').src, inv=new URLSearchParams(location.search).get('kunde');
   let h='';
+  if(onb.step==='wahl') h=`<h1 style="font-size:26px;margin-top:18px">Bei welchem Optiker sind Sie Kunde?</h1><p class="sub">Wählen Sie Ihren Optiker aus. Ihre Anmeldedaten prüft danach nur dieser Optiker.</p>
+    <input class="input" id="oQ" type="search" placeholder="Optiker oder Ort suchen" value="${esc(onb.q)}" oninput="onb.q=this.value;onbList()" aria-label="Optiker oder Ort suchen" style="margin-top:14px">
+    <div id="oList" role="list"></div>
+    <p style="margin-top:26px;font-weight:700">Ihr Optiker ist nicht dabei?</p><p class="muted-s" style="margin-top:4px">Schlagen Sie ihn uns vor – wir fragen bei ihm an.</p>
+    <button class="btn outline" style="margin-top:12px" onclick="onb.step='antrag';onbRender()">Optiker vorschlagen</button>
+    <p class="muted-s" style="text-align:center;margin-top:18px">Prototyp: In der eigenen App eines Optikers entfällt dieser Schritt.</p>`;
+  if(onb.step==='antrag') h=`<h1 style="font-size:26px;margin-top:18px">Optiker vorschlagen</h1><p class="sub">Sagen Sie uns, bei welchem Optiker Sie Kunde sind. Wir fragen dort an, ob er bei OptiApp mitmacht.</p>
+    <label class="f" for="aName">Name des Optikers *</label><input class="input" id="aName" placeholder="z. B. Optik Beispiel" value="${esc(onb.q)}">
+    <label class="f" for="aOrt">Ort *</label><input class="input" id="aOrt" placeholder="z. B. Musterdorf">
+    <button class="check ${onb.notify?'on':''}" style="margin-top:16px" onclick="onbKeep();onb.notify=!onb.notify;onbRender()"><span class="box">${onb.notify?'✓':''}</span><div class="grow"><b>Bitte informieren Sie mich</b><div class="muted-s">sobald mein Optiker dabei ist. Wir verwenden Ihre E-Mail nur dafür.</div></div></button>
+    ${onb.notify?`<label class="f" for="aMail">E-Mail *</label><input class="input" id="aMail" type="email" inputmode="email" placeholder="name@beispiel.at">`:''}
+    <p class="muted-s" id="oErr" style="color:var(--danger);margin-top:8px" role="alert"></p>
+    <button class="btn accent" style="margin-top:14px" onclick="onbAntrag()">Vorschlag senden</button><button class="btn ghost" style="margin-top:10px" onclick="onb.step='wahl';onbRender()">Zurück</button>`;
+  if(onb.step==='antragOk') h=`<div style="text-align:center;margin-top:60px"><div style="font-size:54px">✉️</div><h1 style="font-size:26px;margin-top:12px">Danke für Ihren Vorschlag!</h1>
+    <p class="sub" style="margin-top:8px">Wir fragen bei ${esc(onb.sent||'Ihrem Optiker')} an.${onb.sentMail?' Sobald er dabei ist, schreiben wir Ihnen eine E-Mail.':''}</p></div>
+    <button class="btn accent" style="margin-top:28px" onclick="onb.step='wahl';onbRender()">Zurück zur Auswahl</button>`;
   if(onb.step===0) h=`<div class="hero-logo"><img src="${logo}" alt=""><div class="wordmark" style="align-items:center"><span class="wm-top" style="font-size:18px;padding:6px 6px 6px 12px">${esc((S.brand&&S.brand.name1)||OPTIKER.wmTop)}</span><span class="wm-sub" style="font-size:14px">${esc((S.brand&&S.brand.name2)||OPTIKER.wmSub)}</span></div></div>
     <h1 style="text-align:center;font-size:28px">Willkommen!</h1><p class="sub" style="text-align:center;margin-top:6px">Brillenpass, Kontaktlinsen, Termine und der direkte Draht zu Ihrem Optiker – alles in einer App.</p>
     <button class="btn accent" style="margin-top:28px" onclick="onb.mode='existing';onb.step=1;onbRender()">Anmelden</button>
     <button class="btn outline" style="margin-top:22px" onclick="onbDemo()">Demo-Login (Lukas Mayr)</button>
     <p class="muted-s" style="text-align:center;margin-top:10px">Meldet Sie direkt mit dem Demo-Kunden an (Kundennummer <b>104772</b>).</p>
-    <p class="muted-s" style="text-align:center;margin-top:18px">Demo: ${esc(OPTIKER.name)} · <a href="#" style="color:inherit;text-decoration:underline" onclick="openSheet('optiker');return false">Anderen Optiker zeigen</a></p>`;
+    <p class="muted-s" style="text-align:center;margin-top:18px">Ihr Optiker: ${esc(OPTIKER.name)} · <a href="#" style="color:inherit;text-decoration:underline" onclick="onb.step='wahl';onbRender();return false">Anderen Optiker wählen</a></p>`;
   if(onb.step===1&&onb.mode==='existing') h=onbSteps(1)+`<h1 style="font-size:26px">Konto verknüpfen</h1><p class="sub">Ihre Kundennummer finden Sie auf Ihrer Rechnung oder Kundenkarte${inv?' – sie wurde aus Ihrer Einladung übernommen':''}.</p>
     <label class="f">Kundennummer</label><input class="input" id="oKd" inputmode="numeric" value="${esc(inv||'')}" placeholder="z. B. 104772">
     <label class="f">Geburtsdatum</label><input class="input" id="oBirth" type="date">
@@ -1752,6 +1771,30 @@ function onbRender(){
     <button class="btn accent" style="margin-top:14px" ${c.terms&&c.health?'':'disabled'} onclick="onb.step=3;onbRender()">Zustimmen & weiter</button>`}
   if(onb.step===3) h=onbSteps(3)+`<h1 style="font-size:26px">Ihre Filiale</h1><p class="sub">Wo sind Sie Kunde? Das können Sie später jederzeit ändern.</p>${storeOpts(S.store,'onbStore')}`;
   onbEl().innerHTML=h;
+  if(onb.step==='wahl')onbList();
+  if(onb.step==='antrag'&&onb.keep){['aName','aOrt','aMail'].forEach(k=>{const e=document.getElementById(k);if(e&&onb.keep[k]!=null)e.value=onb.keep[k]});onb.keep=null}
+}
+/* Optiker-Liste mit Suche (nur die Liste neu zeichnen, damit das Suchfeld den Fokus behält) */
+function onbList(){
+  const el=document.getElementById('oList'); if(!el)return;
+  const q=onb.q.trim().toLowerCase(), list=OPTIKER_LIST.filter(p=>!q||(p.name+' '+p.sub).toLowerCase().includes(q));
+  el.innerHTML=list.length?list.map(p=>`<button class="store-opt" role="listitem" onclick="onbPick('${p.id}')"><img src="${p.logo||FALCON_DEFAULT||''}" alt="" style="width:40px;height:40px;object-fit:contain;flex-shrink:0"><div class="grow"><b>${esc(p.name)}</b><div class="muted-s">Filialen ${esc(p.sub)}</div></div><span aria-hidden="true" style="font-size:22px;opacity:.5;margin-left:auto;padding-left:8px">›</span></button>`).join('')
+    :`<p class="muted-s" style="margin-top:14px">Kein Optiker gefunden. Ist Ihr Optiker noch nicht dabei? Dann schlagen Sie ihn uns unten vor.</p>`;
+}
+function onbPick(id){
+  if(id===OPTIKER.id){onb.step=0;onbRender();return}
+  try{sessionStorage.setItem('optiapp-wahl',id)}catch(e){} // nach dem Wechsel direkt beim Willkommen weitermachen
+  OPTIKER.switchTo(id);
+}
+function onbKeep(){onb.keep={};['aName','aOrt','aMail'].forEach(k=>{const e=document.getElementById(k);if(e)onb.keep[k]=e.value})}
+function onbAntrag(){
+  const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''}, err=document.getElementById('oErr');
+  if(!v('aName')||!v('aOrt')){err.textContent='Bitte Name und Ort des Optikers angeben.';(v('aName')?document.getElementById('aOrt'):document.getElementById('aName')).focus();return}
+  if(onb.notify&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('aMail'))){err.textContent='Bitte eine gültige E-Mail angeben – oder das Häkchen entfernen.';document.getElementById('aMail').focus();return}
+  let A=[]; try{A=JSON.parse(localStorage.getItem('optiapp-antraege'))||[]}catch(e){}
+  A.push({id:'a'+Date.now().toString(36),ts:new Date().toISOString(),name:v('aName'),city:v('aOrt'),mail:onb.notify?v('aMail'):undefined,status:'offen'});
+  try{localStorage.setItem('optiapp-antraege',JSON.stringify(A))}catch(e){}
+  onb.sent=v('aName'); onb.sentMail=!!onb.notify; onb.notify=false; onb.q=''; onb.step='antragOk'; onbRender();
 }
 function onbDemo(){S=JSON.parse(JSON.stringify(DEFAULT));onb.mode='existing';onb.step=2;onbRender()}
 function onbLink(){

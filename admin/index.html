@@ -129,6 +129,7 @@ tbody tr:hover td,tbody tr[aria-selected="true"] td{background:var(--surface-2)}
 .ff3 .wide3{grid-column:1/-1}textarea.txt{resize:vertical}
 .seg-wrap{flex-wrap:wrap;border-radius:16px}.seg .cnt{font-weight:400;opacity:.75;margin-left:2px}
 .leads td{vertical-align:top}.leads .txt{padding:6px 8px;font-size:14px}.leads td .acts{flex-wrap:nowrap}
+.antr .who{font-size:13px;color:var(--muted)}
 .stsel{min-width:150px;font-weight:700}.stsel.b-ok{color:var(--ok)}.stsel.b-warn{color:var(--warn)}.stsel.b-pilot{color:var(--lens)}
 .txt.late{border-color:var(--warn)}.lnote{display:block;margin-top:4px;font-size:13px;color:var(--muted);max-width:340px;white-space:pre-line}
 .name a{color:inherit}
@@ -283,7 +284,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
   <span class="grow"></span><span class="gt-mount" title="Darstellung"></span><a class="weblink" href="../website/" target="_blank" rel="noopener">Website ↗</a><button class="btn" onclick="logout()">Abmelden</button>
 </div></header>
 <main class="main" id="app"></main>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung-Prototyp v0.13 · Alle Daten sind Beispieldaten.</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung-Prototyp v0.14 · Alle Daten sind Beispieldaten.</p>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><button class="btn" onclick="window.print()">Drucken / als PDF speichern</button><button class="btn" onclick="closeInv()">Schließen</button></div><div id="invDoc"></div></div></div>
 <script>
 /* OptiApp-Verwaltung (Prototyp). Optik Falkner = Live-Daten aus dem Prototyp im selben Browser; alle anderen Optiker sind erfundene Demo-Daten. */
@@ -674,6 +675,36 @@ function convertLead(id){const l=B.leads.find(x=>x.id===id);if(!l||l.converted)r
   B.custom.push({id:oid,name:l.name,stores,iom:l.iom,status:'setup',created:new Date().toISOString()});
   B.addr[oid]={contact:l.contact,email:l.email,phone:l.phone,street:'',city:l.city?l.city:'',uid:''};
   l.converted=oid;l.status='gewonnen';saveB();load();flash=['ok',l.name+' ist jetzt Kunde („In Einrichtung“). Adresse und Filialen unter „Kundendaten“ ergänzen.'];renderLeads()}
+/* ---------- Anträge aus der App (29.11.2026, v0.14) ----------
+   Kunden schlagen in der App einen Optiker vor, der noch nicht dabei ist (Prototyp: localStorage optiapp-antraege,
+   gemeinsam mit der App im selben Browser). Gleiche Optiker (Name + Ort) werden zusammengefasst. */
+const AKEY='optiapp-antraege'; let antrDel=null;
+function loadAntr(){try{return JSON.parse(localStorage.getItem(AKEY))||[]}catch(e){return []}}
+function saveAntr(A){try{localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}}
+const antrKey=a=>(a.name+'|'+a.city).toLowerCase().replace(/\s+/g,' ').trim();
+function antrGroups(){const g={};loadAntr().filter(a=>a.status==='offen').forEach(a=>{const k=antrKey(a);(g[k]=g[k]||{key:k,name:a.name,city:a.city,items:[]}).items.push(a)});
+  return Object.values(g).map(x=>Object.assign(x,{last:x.items.map(a=>a.ts).sort().pop(),mails:x.items.filter(a=>a.mail).length})).sort((a,b)=>b.items.length-a.items.length||b.last.localeCompare(a.last))}
+function navCnt(){const b=document.querySelector('.nav button[data-v="leads"]');if(!b)return;const n=antrGroups().length;
+  b.innerHTML='Interessenten'+(n?`<span class="ncnt" title="${n} offene Anträge aus der App">${n}</span>`:'')}
+function antrTake(key){const A=loadAntr(),its=A.filter(a=>a.status==='offen'&&antrKey(a)===key);if(!its.length)return;
+  const n=its.length,last=its.map(a=>a.ts).sort().pop().slice(0,10),mails=its.filter(a=>a.mail).length;
+  let l=B.leads.find(x=>(x.name+'|'+(x.city||'')).toLowerCase().replace(/\s+/g,' ').trim()===key);
+  const note=`Aus ${n} App-${n===1?'Antrag':'Anträgen'} (zuletzt ${new Date(last+'T12:00').toLocaleDateString('de-AT')})`+(mails?`, ${mails} ${mails===1?'Kunde möchte':'Kunden möchten'} benachrichtigt werden`:'')+'.';
+  if(l){l.note=(l.note?l.note+' ':'')+note;flash=['ok',its[0].name+': Anträge beim bestehenden Interessenten vermerkt.']}
+  else{l=Object.assign({id:'l'+Date.now().toString(36),created:todayISO()},Object.fromEntries(L_FIELDS.map(([k])=>[k,''])),{name:its[0].name,city:its[0].city,status:'geplant',stores:'1',note});B.leads.push(l);flash=['ok',its[0].name+' wurde als Interessent angelegt.']}
+  its.forEach(a=>{a.status='uebernommen';a.lead=l.id});saveAntr(A);saveB();antrDel=null;navCnt();renderLeads()}
+function antrDrop(key){if(antrDel!==key){antrDel=key;renderLeads();return}
+  const A=loadAntr();let nm='';A.forEach(a=>{if(a.status==='offen'&&antrKey(a)===key){a.status='verworfen';nm=a.name}});saveAntr(A);antrDel=null;flash=['ok','Antrag zu '+nm+' verworfen.'];navCnt();renderLeads()}
+let ANTR_G=[];
+function antrCard(){const G=ANTR_G=antrGroups();if(!G.length)return '';
+  return `<div class="card antr" style="margin-top:18px"><h2>Anträge aus der App <span class="badge b-warn">${G.length}</span></h2>
+  <p class="hint" style="margin:4px 0 10px">Kunden haben in der App einen Optiker vorgeschlagen, der noch nicht dabei ist.</p>
+  <div class="tblwrap"><table class="inv leads"><thead><tr><th>Optiker</th><th>Anträge</th><th>Zuletzt</th><th class="num"></th></tr></thead><tbody>
+  ${G.map((g,gi)=>`<tr><td class="name"><b>${esc(g.name)}</b><span>${esc(g.city)}</span></td>
+    <td><b>${g.items.length}</b>${g.mails?`<div class="who">${g.mails} ${g.mails===1?'möchte':'möchten'} benachrichtigt werden</div>`:''}</td>
+    <td>${new Date(g.last).toLocaleDateString('de-AT')}</td>
+    <td class="num"><div class="acts"><button class="btn sm pri" onclick="antrTake(ANTR_G[${gi}].key)">Als Interessent übernehmen</button><button class="btn sm" onclick="antrDrop(ANTR_G[${gi}].key)">${antrDel===g.key?'Wirklich verwerfen?':'Verwerfen'}</button></div></td></tr>`).join('')}
+  </tbody></table></div></div>`}
 function renderLeads(keep){
   const fid=keep&&document.activeElement&&document.activeElement.id, all=B.leads, today=todayISO();
   const isOpen=l=>l.status!=='gewonnen'&&l.status!=='abgesagt';
@@ -687,6 +718,7 @@ function renderLeads(keep){
     <button class="btn pri" onclick="leadEdit='new';flash=null;renderLeads();document.getElementById('ld-name').focus()" ${leadEdit==='new'?'disabled':''}>+ Interessent anlegen</button></div></div>
   ${flash?`<div class="flash ${flash[0]==='warn'?'warn':''}" role="status">${esc(flash[1])}</div>`:''}
   ${leadEdit==='new'?`<div class="card newopt" style="margin-top:18px"><h2>Neuer Interessent</h2>${leadForm(null)}</div>`:''}
+  ${antrCard()}
   <div class="filters" role="group" aria-label="Filter"><div class="seg seg-wrap">${FILT.map(([k,t])=>`<button aria-pressed="${leadFilter===k}" onclick="leadFilter='${k}';leadEdit=null;renderLeads()">${t} <span class="cnt">${cnt(k)}</span></button>`).join('')}</div></div>
   <div class="card" style="margin-top:14px">
     ${list.length?`<div class="tblwrap"><table class="inv leads"><thead><tr><th>Optiker</th><th>Ansprechpartner</th><th>Status</th><th>Nächster Schritt</th><th class="num"></th></tr></thead><tbody>
@@ -748,12 +780,12 @@ function sendSup(){const ta=document.getElementById('sReply'),t=ta.value.trim();
 window.addEventListener('storage',e=>{if(e.key!==SKEY)return;navBadge();if(view==='support'){const ta=document.getElementById('sReply'),keep=ta?ta.value:'',foc=document.activeElement===ta;renderSupport();const t2=document.getElementById('sReply');if(t2){t2.value=keep;if(foc)t2.focus()}}});
 function go(v){view=v;newOpt=false;delArm=null;leadEdit=null;leadDel=null;flash=null;stornoArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
 function navBadge(){const b=document.querySelector('.nav button[data-v="support"]');if(b){const n=supUnreadAll();b.innerHTML='Nachrichten'+(n?`<span class="ncnt">${n}</span>`:'')}}
-function renderAll(){navBadge();document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+function renderAll(){navBadge();navCnt();document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view==='rechnungen')renderInv();else if(view==='firma')renderFirma();else if(view==='kunden')renderKunden();else if(view==='leads')renderLeads();else if(view==='support')renderSupport();else render()}
 if(location.hash==='#rechnungen')view='rechnungen';if(location.hash==='#firma')view='firma';if(location.hash==='#kunden')view='kunden';if(location.hash==='#leads')view='leads';if(location.hash==='#nachrichten')view='support';
 const LOGO_SVG=(()=>{const l=document.querySelector('header .logo').cloneNode(true);l.setAttribute('height','34');l.style.color='#172235';return l.outerHTML})();
 load();renderAll();
-window.addEventListener('storage',e=>{if(e.key==='optiapp-falkner-app'||e.key==='optiapp-falkner-dash'){load();renderAll()}});
+window.addEventListener('storage',e=>{if(e.key===AKEY){navCnt();if(view==='leads')renderLeads(true);return}if(e.key==='optiapp-falkner-app'||e.key==='optiapp-falkner-dash'){load();renderAll()}});
 </script>
 <!-- ===== Runde 3: Glas-Dropdowns ===== -->
 <style>
