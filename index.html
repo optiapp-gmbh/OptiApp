@@ -721,7 +721,7 @@ main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom
         <button class="list-item" style="width:100%;text-align:left" onclick="demoPush()"><div class="grow">Demo: Bewertungs-Benachrichtigung zeigen</div></button>
         <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="resetDemo()"><div class="grow">Demo-Daten zurücksetzen</div></button>
       </div>
-      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.25 · Kundendaten sind Beispieldaten</p>
+      <p class="muted-s" style="text-align:center;margin-top:20px">Prototyp v1.26 · Kundendaten sind Beispieldaten</p>
     </section>
   </main>
 
@@ -828,6 +828,10 @@ const LENS_HINT={'sphärisch':'Korrigieren Kurz- oder Weitsichtigkeit','torisch'
 
 // Vollkasko: Bedingungen legt der Inhaber im Dashboard fest (Standard: 1 Jahr, nur Gläser, 30 % Selbstbehalt)
 const KASKO_DEFAULT={months:12,pct:30,cover:'glass'};
+// Kontaktlinsen-Versand (v1.26): Porto legt der Inhaber im Dashboard fest (Standard € 4,90, kein Gratis-Schwellenwert)
+const SHIP_DEFAULT={on:true,price:4.9,freeFrom:null};
+const shipCfg=()=>Object.assign({},SHIP_DEFAULT,(typeof S!=='undefined'&&S&&S.shipCfg)||{});
+const shipFor=sub=>{const c=shipCfg();return c.freeFrom!=null&&sub>=c.freeFrom?0:+c.price};
 const kaskoCfg=()=>Object.assign({},KASKO_DEFAULT,(typeof S!=='undefined'&&S&&S.kaskoCfg)||{});
 const eurK=v=>v.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
 const glassPrice=g=>{const it=((g.purchase||{}).items||[]).find(x=>/gläser|glas/i.test(x[0])&&!/kasko/i.test(x[0]));return it?it[1]:null};
@@ -1638,7 +1642,9 @@ function sheetOrder(){
     <label class="f">Menge (${L.boxSize}er Box je Auge)</label>
     <div class="row"><div class="stepper"><button onclick="chQty(-1)">−</button><b id="qty">1</b><button onclick="chQty(1)">+</button></div><div class="grow muted-s" id="qtyInfo"></div></div>
     <label class="f">Lieferung</label>
-    <div class="chips"><button class="chip on" onclick="pickChip(this);setDel('pickup')">Abholung in ${esc(curStore().name)} · gratis</button><button class="chip" onclick="pickChip(this);setDel('ship')">Versand nach Hause · € 4,90</button></div>
+    <div class="chips"><button class="chip on" onclick="pickChip(this);setDel('pickup')">Abholung in ${esc(curStore().name)} · gratis</button>${shipCfg().on?`<button class="chip" id="shipChip" onclick="pickChip(this);setDel('ship')">Versand nach Hause</button>`:''}</div>
+    ${shipCfg().on?'':`<p class="muted-s" style="margin-top:8px">Versand bietet ${esc(OPTIKER.name)} derzeit nicht an.</p>`}
+    <p class="muted-s" id="freeHint" style="margin-top:8px"></p>
     <div id="addrBox"></div>
     <div class="card mt" style="background:var(--surface-2);box-shadow:none;margin-top:18px">
       <div class="row"><span class="grow">Zwischensumme</span><b id="sub"></b></div>
@@ -1653,7 +1659,9 @@ function sheetOrder(){
 function chQty(d){qty=Math.min(6,Math.max(1,qty+d));updOrder()}
 function setDel(d){delivery=d;updOrder()}
 function updOrder(){
-  const L=S.lenses, sub=L.price*2*qty, sh=delivery==='ship'?4.9:0;
+  const L=S.lenses, sub=L.price*2*qty, sh=delivery==='ship'?shipFor(sub):0, c=shipCfg(), sc=document.getElementById('shipChip');
+  if(sc)sc.textContent='Versand nach Hause · '+(shipFor(sub)?eur(shipFor(sub)):'gratis');
+  document.getElementById('freeHint').textContent=c.on&&c.freeFrom!=null&&+c.price?(sub>=c.freeFrom?'✓ Versandkostenfrei ab '+eur(c.freeFrom)+' – erreicht':'Ab '+eur(c.freeFrom)+' versandkostenfrei – noch '+eur(c.freeFrom-sub)):'';
   document.getElementById('qty').textContent=qty;
   document.getElementById('qtyInfo').textContent=`= ${2*qty} Boxen · reicht ca. ${Math.round(qty*L.boxSize*L.daysPerLens/30)} Monate`;
   document.getElementById('sub').textContent=eur(sub);
@@ -1663,7 +1671,9 @@ function updOrder(){
 }
 function submitOrder(){
   const st=lensStock(), add=qty*S.lenses.boxSize; setStock(st.R+add,st.L+add);
-  S.tickets.unshift({id:'t'+Date.now(),kind:'Bestellung',title:`${2*qty}× Kontaktlinsen (${LENS_KIND[S.lenses.kind].split(' ')[0]})`,status:'Offen',date:today()});
+  const oSub=S.lenses.price*2*qty, oShip=delivery==='ship'?shipFor(oSub):0;
+  S.tickets.unshift({id:'t'+Date.now(),kind:'Bestellung',title:`${2*qty}× Kontaktlinsen (${LENS_KIND[S.lenses.kind].split(' ')[0]})`,status:'Offen',date:today(),
+    delivery:delivery==='ship'?'Versand nach Hause':'Abholung in '+curStore().name,ship:oShip,sum:Math.round((oSub+oShip)*100)/100});
   const Y=S.loyalty; Y.points++; let full=false;
   if(Y.points>=Y.goal){Y.points=0;full=true;Y.vouchers.push({code:'FALK-'+String(Date.now()).slice(-4),date:today()})}
   persist();
