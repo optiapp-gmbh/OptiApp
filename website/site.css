@@ -153,3 +153,13 @@ section{scroll-margin-top:90px}
 
 /* v1.0: Spam-Schutzfeld im Demo-Formular, für Menschen unsichtbar */
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* Login, Passwort, Konto (Website v1.1) */
+[hidden]{display:none!important}
+.tfa-schritte{padding-left:20px;margin:6px 0 8px;font-size:15px}
+.tfa-schritte li{margin:4px 0}
+.tfa-qr{display:block;margin:8px auto;background:#fff;border-radius:12px;padding:8px;width:200px;height:200px}
+.tfa-key{font:600 15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;user-select:all;word-break:break-all;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0 0 6px;font-size:16px}
+.kv dt{font-weight:700;color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.form .btn-line{width:100%;margin-top:18px}
