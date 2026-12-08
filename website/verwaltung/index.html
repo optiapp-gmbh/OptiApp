@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.0">
+<meta name="version" content="Verwaltung v1.1">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -147,7 +147,7 @@ tbody tr:hover td,tbody tr[aria-selected="true"] td{background:var(--surface-2)}
 .bt{display:block;font-size:11.5px;opacity:.7;margin-top:3px}.day{align-self:center;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:1px 10px;margin:4px 0}
 .scomp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.scomp textarea{resize:none}.scomp .btn{align-self:flex-end}
 @media (max-width:760px){.supbox{grid-template-columns:1fr;height:auto}.slist{max-height:220px;border-right:0;border-bottom:1px solid var(--line)}.sthread{height:70vh}}
-.khead{display:flex;gap:12px;align-items:flex-start}.newopt{border:2px solid var(--lens)}
+.khead{display:flex;gap:12px;align-items:flex-start}@media (max-width:560px){.khead{flex-wrap:wrap}.khead .grow{flex:1 1 100%}.khead .acts{justify-content:flex-start}}.newopt{border:2px solid var(--lens)}
 @media (max-width:820px){.ff3{grid-template-columns:1fr 1fr}.ff3 .wide2{grid-column:1/-1}}@media (max-width:520px){.ff3{grid-template-columns:1fr}}
 .ff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-top:14px}.ff label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:4px}.ff .wide{grid-column:1/-1}
 .txt{width:100%;font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}.txt:focus{border-color:var(--lens);outline:none}.txt.miss{background:var(--warn-bg);border-color:#E9C46A}
@@ -283,13 +283,13 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
   <path d="M150.03 189.61 Q158.73 170.04 167.43 189.61" fill="none" stroke="#FFFFFF" stroke-width="13.05" stroke-linecap="round"/>
   <path d="M316.18216000000007 203.1006Q316.18216000000007 182.7006 325.68216000000007 166.5006Q335.18216000000007 150.30059999999997 351.4821600000001 141.20059999999998Q367.7821600000001 132.1006 387.18216000000007 132.1006Q406.7821600000001 132.1006 423.0821600000001 141.20059999999998Q439.3821600000001 150.30059999999997 448.7821600000001 166.5006Q458.18216000000007 182.7006 458.18216000000007 203.1006Q458.18216000000007 223.5006 448.7821600000001 239.80059999999997Q439.3821600000001 256.1006 423.0821600000001 265.2006Q406.7821600000001 274.3006 387.18216000000007 274.3006Q367.7821600000001 274.3006 351.4821600000001 265.2006Q335.18216000000007 256.1006 325.68216000000007 239.80059999999997Q316.18216000000007 223.5006 316.18216000000007 203.1006ZM434.7821600000001 203.1006Q434.7821600000001 187.7006 428.68216000000007 176.1006Q422.5821600000001 164.5006 411.7821600000001 158.30059999999997Q400.9821600000001 152.1006 387.18216000000007 152.1006Q373.3821600000001 152.1006 362.5821600000001 158.30059999999997Q351.7821600000001 164.5006 345.68216000000007 176.1006Q339.5821600000001 187.7006 339.5821600000001 203.1006Q339.5821600000001 218.5006 345.68216000000007 230.2006Q351.7821600000001 241.9006 362.5821600000001 248.2006Q373.3821600000001 254.5006 387.18216000000007 254.5006Q400.9821600000001 254.5006 411.7821600000001 248.2006Q422.5821600000001 241.9006 428.68216000000007 230.2006Q434.7821600000001 218.5006 434.7821600000001 203.1006ZM540.9821600000001 160.9006Q555.3821600000001 160.9006 567.2821600000001 168.0006Q579.1821600000001 175.1006 585.98216 187.9006Q592.7821600000001 200.7006 592.7821600000001 217.3006Q592.7821600000001 233.9006 585.98216 247.0006Q579.1821600000001 260.1006 567.2821600000001 267.4006Q555.3821600000001 274.7006 540.9821600000001 274.7006Q528.3821600000001 274.7006 518.5821600000002 269.6006Q508.7821600000001 264.5006 502.5821600000001 256.9006V325.30060000000003H479.7821600000001V162.7006H502.5821600000001V178.9006Q508.3821600000001 171.30059999999997 518.3821600000001 166.1006Q528.3821600000001 160.9006 540.9821600000001 160.9006ZM535.9821600000001 180.7006Q527.3821600000001 180.7006 519.6821600000001 185.1006Q511.9821600000001 189.5006 507.2821600000001 197.9006Q502.5821600000001 206.30059999999997 502.5821600000001 217.7006Q502.5821600000001 229.1006 507.2821600000001 237.6006Q511.9821600000001 246.1006 519.6821600000001 250.5006Q527.3821600000001 254.9006 535.9821600000001 254.9006Q544.7821600000001 254.9006 552.48216 250.4006Q560.1821600000001 245.9006 564.8821600000001 237.3006Q569.5821600000002 228.7006 569.5821600000002 217.3006Q569.5821600000002 205.9006 564.8821600000001 197.6006Q560.1821600000001 189.30059999999997 552.48216 185.0006Q544.7821600000001 180.7006 535.9821600000001 180.7006ZM641.1821600000002 181.30059999999997V242.3006Q641.1821600000002 248.5006 644.0821600000002 251.2006Q646.9821600000001 253.9006 653.9821600000001 253.9006H667.9821600000001V272.9006H649.9821600000001Q634.5821600000002 272.9006 626.3821600000001 265.7006Q618.1821600000002 258.5006 618.1821600000002 242.3006V181.30059999999997H605.1821600000002V162.7006H618.1821600000002V135.3006H641.1821600000002V162.7006H667.9821600000001V181.30059999999997ZM685.1821600000001 133.5006Q685.1821600000001 127.3006 689.3821600000001 123.1006Q693.58216 118.9006 699.7821600000001 118.9006Q705.7821600000001 118.9006 709.98216 123.1006Q714.1821600000001 127.3006 714.1821600000001 133.5006Q714.1821600000001 139.70059999999998 709.98216 143.9006Q705.7821600000001 148.1006 699.7821600000001 148.1006Q693.58216 148.1006 689.3821600000001 143.9006Q685.1821600000001 139.70059999999998 685.1821600000001 133.5006ZM710.98216 162.7006V272.9006H688.1821600000001V162.7006ZM823.98216 244.5006H765.7821600000001L755.7821600000001 272.9006H731.98216L781.7821600000001 133.70059999999998H808.1821600000001L857.98216 272.9006H833.98216ZM817.58216 225.9006 794.98216 161.30059999999997 772.1821600000001 225.9006ZM939.9821600000001 160.9006Q954.3821600000001 160.9006 966.2821600000001 168.0006Q978.1821600000001 175.1006 984.98216 187.9006Q991.7821600000001 200.7006 991.7821600000001 217.3006Q991.7821600000001 233.9006 984.98216 247.0006Q978.1821600000001 260.1006 966.2821600000001 267.4006Q954.3821600000001 274.7006 939.9821600000001 274.7006Q927.3821600000001 274.7006 917.5821600000002 269.6006Q907.7821600000001 264.5006 901.58216 256.9006V325.30060000000003H878.7821600000001V162.7006H901.58216V178.9006Q907.3821600000001 171.30059999999997 917.3821600000001 166.1006Q927.3821600000001 160.9006 939.9821600000001 160.9006ZM934.9821600000001 180.7006Q926.3821600000001 180.7006 918.6821600000001 185.1006Q910.9821600000001 189.5006 906.2821600000001 197.9006Q901.58216 206.30059999999997 901.58216 217.7006Q901.58216 229.1006 906.2821600000001 237.6006Q910.9821600000001 246.1006 918.6821600000001 250.5006Q926.3821600000001 254.9006 934.9821600000001 254.9006Q943.7821600000001 254.9006 951.48216 250.4006Q959.1821600000001 245.9006 963.8821600000001 237.3006Q968.5821600000002 228.7006 968.5821600000002 217.3006Q968.5821600000002 205.9006 963.8821600000001 197.6006Q959.1821600000001 189.30059999999997 951.48216 185.0006Q943.7821600000001 180.7006 934.9821600000001 180.7006ZM1074.7821600000002 160.9006Q1089.18216 160.9006 1101.0821600000002 168.0006Q1112.9821600000002 175.1006 1119.7821600000002 187.9006Q1126.5821600000002 200.7006 1126.5821600000002 217.3006Q1126.5821600000002 233.9006 1119.7821600000002 247.0006Q1112.9821600000002 260.1006 1101.0821600000002 267.4006Q1089.18216 274.7006 1074.7821600000002 274.7006Q1062.18216 274.7006 1052.38216 269.6006Q1042.5821600000002 264.5006 1036.38216 256.9006V325.30060000000003H1013.5821600000002V162.7006H1036.38216V178.9006Q1042.18216 171.30059999999997 1052.18216 166.1006Q1062.18216 160.9006 1074.7821600000002 160.9006ZM1069.7821600000002 180.7006Q1061.18216 180.7006 1053.48216 185.1006Q1045.7821600000002 189.5006 1041.0821600000002 197.9006Q1036.38216 206.30059999999997 1036.38216 217.7006Q1036.38216 229.1006 1041.0821600000002 237.6006Q1045.7821600000002 246.1006 1053.48216 250.5006Q1061.18216 254.9006 1069.7821600000002 254.9006Q1078.5821600000002 254.9006 1086.2821600000002 250.4006Q1093.9821600000002 245.9006 1098.6821600000003 237.3006Q1103.38216 228.7006 1103.38216 217.3006Q1103.38216 205.9006 1098.6821600000003 197.6006Q1093.9821600000002 189.30059999999997 1086.2821600000002 185.0006Q1078.5821600000002 180.7006 1069.7821600000002 180.7006Z" fill="currentColor"/>
 </svg></a>
-  <nav class="nav" aria-label="Bereiche"><button data-v="optiker" onclick="go('optiker')">Optiker</button><button data-v="rechnungen" onclick="go('rechnungen')">Rechnungen</button><button data-v="firma" onclick="go('firma')">Firmendaten</button><button data-v="kunden" onclick="go('kunden')">Kundendaten</button><button data-v="leads" onclick="go('leads')">Interessenten</button><button data-v="support" onclick="go('support')">Nachrichten</button></nav>
-  <span class="grow"></span><span class="gt-mount" title="Darstellung"></span><a class="weblink" href="/" target="_blank" rel="noopener">Website ↗</a><a class="wer" href="/konto.html" title="Mein Zugang"><span id="wer"></span></a><button class="btn" onclick="logout()">Abmelden</button>
+  <nav class="nav" aria-label="Bereiche"><button data-v="optiker" onclick="go('optiker')">Optiker</button><button data-v="tarife" onclick="go('tarife')">Tarife</button><button data-v="rechnungen" onclick="go('rechnungen')">Rechnungen</button><button data-v="firma" onclick="go('firma')">Firmendaten</button><button data-v="kunden" onclick="go('kunden')">Kundendaten</button><button data-v="leads" onclick="go('leads')">Interessenten</button><button data-v="support" onclick="go('support')">Nachrichten</button></nav>
+  <span class="grow"></span><span class="gt-mount" title="Darstellung"></span><a class="wer" href="/konto.html" title="Mein Zugang – dort auch abmelden"><span id="wer"></span></a>
 </div></header>
 <main class="main" id="app"></main>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.0 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.1 · intern, nur für OptiApp</p>
 <script>
-/* OptiApp-Verwaltung v1.0 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
+/* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
 Date.prototype.isoDay=function(){return this.getFullYear()+'-'+String(this.getMonth()+1).padStart(2,'0')+'-'+String(this.getDate()).padStart(2,'0')};
 const nf=n=>Number(n).toLocaleString('de-AT');
@@ -308,7 +308,7 @@ async function api(method,pfad,daten){
     return Object.assign({},j,{status:r.status,ok:r.ok&&j.ok!==false,fehler:j.fehler||(r.ok?'':'Das hat nicht geklappt ('+r.status+').')});
   }catch(e){return {ok:false,status:0,fehler:'Keine Verbindung zum Server.'}}
 }
-let D={optiker:[],firma:{},interessenten:[],anfragen:[]}, ICH=null;
+let D={optiker:[],firma:{},interessenten:[],anfragen:[],tarife:[]}, ICH=null;
 async function laden(){const r=await api('GET','/verwaltung/daten');if(r.ok)D=r;else flash=['warn','Daten konnten nicht geladen werden: '+r.fehler];return r.ok}
 /** Änderung schicken, bei Erfolg neu laden; Fehler oben anzeigen. */
 async function aendern(method,pfad,daten,okText){
@@ -317,7 +317,6 @@ async function aendern(method,pfad,daten,okText){
   if(okText)flash=['ok',okText];
   await laden();return r;
 }
-async function logout(){await api('POST','/auth/abmelden',{});location.replace('/login.html')}
 
 let view='optiker', status='alle', sel=null, flash=null, savedT;
 const STATUS={pilot:['Pilot','b-pilot','◆'],aktiv:['Aktiv','b-ok','●'],test:['Testphase','b-warn','◐'],setup:['In Einrichtung','b-mute','○']};
@@ -326,6 +325,20 @@ const badge=s=>`<span class="badge ${STATUS[s][1]}"><span aria-hidden="true">${S
 const flashHTML=()=>flash?`<div class="flash ${flash[0]==='warn'?'warn':''}" role="status">${esc(flash[1])}</div>`:'';
 function flashSaved(){const el=document.getElementById('savedMsg');if(!el)return;el.classList.add('on');clearTimeout(savedT);savedT=setTimeout(()=>el.classList.remove('on'),1400)}
 const opt=id=>D.optiker.find(o=>o.id===id);
+
+/* ---------- Tarife und Kosten (Preise netto, Änderungen gelten sofort) ---------- */
+const APP_ART={mein_optiker:'„Mein Optiker“-App',eigene:'Eigene App'};
+const eur=n=>Number(n||0).toLocaleString('de-AT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:4});
+const tarifStd=()=>D.tarife.find(t=>t.standard);
+const tarifVon=o=>o.tarif_id?D.tarife.find(t=>t.id===o.tarif_id):tarifStd();
+const endkunden=o=>o.endkunden||0; // kommt, sobald die Kunden-App am Server läuft
+function kosten(o){const t=tarifVon(o);if(!t)return null;const eig=o.app_art==='eigene', fil=o.filialen.length, ek=endkunden(o);
+  return {t,fil,ek,eig,monat:fil*t.preis_filiale+ek*t.preis_endkunde+(eig?t.eigene_app_monat:0),einmalig:t.einrichtung+(eig?t.eigene_app_einmalig:0)}}
+function kostenText(o){const k=kosten(o);if(!k)return 'Noch kein Paket angelegt – unter <a href="#tarife" onclick="go(\'tarife\');return false">Tarife</a> anlegen.';
+  const teile=[`${k.fil} Filiale${k.fil===1?'':'n'} × ${eur(k.t.preis_filiale)}`,`${nf(k.ek)} Endkunden × ${eur(k.t.preis_endkunde)}`];if(k.eig)teile.push(`eigene App ${eur(k.t.eigene_app_monat)}`);
+  return `<b>${eur(k.monat)} pro Monat</b> <span class="hint">(${teile.join(' + ')})</span>${k.einmalig?` · <b>${eur(k.einmalig)} einmalig</b> <span class="hint">(Einrichtung ${eur(k.t.einrichtung)}${k.eig?' + eigene App '+eur(k.t.eigene_app_einmalig):''})</span>`:''}`}
+function paketOptionen(o){const std=tarifStd();const sel=o?o.tarif_id:null;
+  return `<option value="" ${sel==null?'selected':''}>${std?(std.name.toLowerCase()==='standard'?'Standard':'Standard ('+esc(std.name)+')'):'Standard (noch keines angelegt)'}</option>`+D.tarife.filter(t=>!t.standard&&(!t.archiviert||t.id===sel)).map(t=>`<option value="${t.id}" ${sel===t.id?'selected':''}>${esc(t.name)}${t.archiviert?' (archiviert)':''}</option>`).join('')}
 
 /* ===================== Optiker ===================== */
 function filtered(){return D.optiker.filter(o=>status==='alle'||(status==='aktiv'?(o.status==='aktiv'||o.status==='pilot'):o.status===status))}
@@ -346,13 +359,14 @@ function render(){
     <div class="tile"><div class="l">Registrierte Endkunden</div><div class="n">–</div><div class="s">sobald die Kunden-App am Server läuft</div></div>
   </div>
   <div class="card" style="margin-top:14px"><h2>Alle Optiker</h2><div class="sub">Zeile anklicken für Filialen und Zugänge.</div>
-    <div class="tblwrap"><table><thead><tr><th>Optiker</th><th>Status</th><th class="num">Filialen</th><th class="num">Zugänge</th><th>Ansprechpartner</th></tr></thead>
+    <div class="tblwrap"><table><thead><tr><th>Optiker</th><th>Status</th><th class="num">Filialen</th><th class="num">Zugänge</th><th>Ansprechpartner</th><th class="num">Monatlich (netto)</th></tr></thead>
     <tbody>${list.length?list.map(o=>{const za=o.zugaenge.filter(z=>z.aktiv).length;return `<tr tabindex="0" aria-selected="${sel===o.id}" onclick="pick(${o.id})" onkeydown="if(event.key==='Enter')pick(${o.id})">
       <td class="name"><b>${esc(o.name)}</b><span>${o.filialen.map(f=>esc(f.name)).join(', ')} · seit ${fmtD(o.erstellt)}</span></td>
       <td>${badge(o.status)}</td><td class="num">${o.filialen.length}</td><td class="num">${za}</td>
-      <td class="name"><b style="font-weight:400">${esc(o.ansprechpartner||'–')}</b><span>${esc(o.email||'')}</span></td></tr>`}).join('')
-      :`<tr><td colspan="5" class="empty">${D.optiker.length?'Keine Optiker mit diesem Status.':'Noch keine Optiker. Leg den ersten unter <a href="#kunden" onclick="go(\'kunden\');return false">Kundendaten</a> an oder übernimm einen Interessenten.'}</td></tr>`}</tbody></table></div>
-    <p class="note">Kennzahlen aus den Apps (Endkunden, Nachrichten, Bestellungen, Bewertungen) erscheinen hier, sobald die Kunden-App am Server läuft.</p>
+      <td class="name"><b style="font-weight:400">${esc(o.ansprechpartner||'–')}</b><span>${esc(o.email||'')}</span></td>
+      <td class="num">${(k=>k?eur(k.monat):'–')(kosten(o))}</td></tr>`}).join('')
+      :`<tr><td colspan="6" class="empty">${D.optiker.length?'Keine Optiker mit diesem Status.':'Noch keine Optiker. Leg den ersten unter <a href="#kunden" onclick="go(\'kunden\');return false">Kundendaten</a> an oder übernimm einen Interessenten.'}</td></tr>`}</tbody></table></div>
+    <p class="note">Kennzahlen aus den Apps (Endkunden, Nachrichten, Bestellungen, Bewertungen) erscheinen hier, sobald die Kunden-App am Server läuft. Bis dahin rechnen die Kosten mit 0 Endkunden.</p>
   </div>
   <div id="detail"></div>`;
   if(sel)renderDetail();
@@ -380,6 +394,7 @@ function renderDetail(){
       <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" id="iv-btn" onclick="sendInvite()">Einladung senden</button><button class="btn" onclick="invite=false;renderDetail()">Abbrechen</button></div></div>`:'';
   document.getElementById('detail').innerHTML=`<div class="card detail"><button class="close" aria-label="Details schließen" onclick="sel=null;render()">×</button>
     <h2 style="font-size:24px">${esc(o.name)}</h2><div class="sub">${badge(o.status)} &nbsp;seit ${fmtD(o.erstellt)}${o.kundenprogramm?' · Kundenverwaltung: '+esc(o.kundenprogramm):''} · <a href="#kunden" onclick="go('kunden');return false">Kundendaten bearbeiten</a></div>
+    <p style="margin:10px 0 0">${APP_ART[o.app_art]} · Paket ${esc((tarifVon(o)||{}).name||'–')}: ${kostenText(o)}</p>
     <div class="dcols">
       <div><h2 style="font-size:17px">Filialen</h2>${filHTML}</div>
       <div><h2 style="font-size:17px">Zugänge zum Dashboard</h2>
@@ -419,8 +434,8 @@ async function sperren(id,aktiv){if(!aktiv&&zArm!==id){zArm=id;renderDetail();re
   await aendern('PATCH',`/konten/${id}`,{aktiv},aktiv?'Zugang entsperrt.':'Zugang gesperrt – die Person ist überall abgemeldet.');render()}
 
 /* ===================== Rechnungen / Nachrichten (folgen) ===================== */
-function renderInv(){document.getElementById('app').innerHTML=`<div class="head"><div class="grow"><h1>Rechnungen</h1><p>Tarife je Optiker und monatliche Rechnungen.</p></div></div>
-  <div class="card" style="margin-top:18px"><p class="empty">Tarife und Rechnungen kommen im nächsten Schritt mit echten Daten an den Server. Bis dahin zeigt der Prototyp, wie es aussehen wird.</p></div>`}
+function renderInv(){document.getElementById('app').innerHTML=`<div class="head"><div class="grow"><h1>Rechnungen</h1><p>Monatliche Rechnungen an unsere Optiker.</p></div></div>
+  <div class="card" style="margin-top:18px"><p class="empty">Rechnungen kommen in einem der nächsten Schritte. Pakete und Preise pflegst du unter <a href="#tarife" onclick="go('tarife');return false">Tarife</a>.</p></div>`}
 function renderSupport(){document.getElementById('app').innerHTML=`<div class="head"><div class="grow"><h1>Nachrichten</h1><p>Fragen und Support-Anliegen unserer Optiker.</p></div></div>
   <div class="card" style="margin-top:18px"><p class="empty">Der Support-Chat mit den Optikern kommt, sobald das Optiker-Dashboard am Server läuft.</p></div>`}
 
@@ -451,17 +466,17 @@ let newOpt=false, delArm=null;
 const need=(o,k)=>o.status!=='setup'&&(k==='strasse'||k==='ort');
 const custMiss=()=>D.optiker.reduce((n,o)=>n+['strasse','ort'].filter(k=>need(o,k)&&!o[k]).length,0);
 function kField(o,[k,l,ph]){return `<div><label for="k-${o.id}-${k}">${need(o,k)?l:l.replace(' *','')}</label><input class="txt ${need(o,k)&&!o[k]?'miss':''}" id="k-${o.id}-${k}" value="${esc(o[k])}" placeholder="${esc(ph)}" ${k==='email'?'type="email"':k==='telefon'?'type="tel"':''} onchange="setCust(${o.id},'${k}',this)"></div>`}
-async function setCust(id,k,el){const v=el.value.trim();if(k==='name'&&!v){el.value=opt(id).name;return}
+async function setCust(id,k,el){const v=k==='tarif_id'?(el.value?+el.value:null):el.value.trim();if(k==='name'&&!v){el.value=opt(id).name;return}
   const r=await api('PATCH',`/verwaltung/optiker/${id}`,{[k]:v});
   if(!r.ok){flash=['warn',r.fehler];await laden();renderKunden();return}
-  opt(id)[k]=v;flashSaved();if(k==='status'||k==='name'){renderKunden(true)}else{el.classList.toggle('miss',need(opt(id),k)&&!v);missInfo()}}
+  opt(id)[k]=v;flashSaved();if(k==='status'||k==='name'||k==='tarif_id'||k==='app_art'){renderKunden(true)}else{el.classList.toggle('miss',need(opt(id),k)&&!v);missInfo()}}
 async function delCust(id){if(delArm!==id){delArm=id;renderKunden(true);return}delArm=null;const n=opt(id).name;
   await aendern('DELETE',`/verwaltung/optiker/${id}`,undefined,n+' gelöscht.');renderKunden()}
 async function saveNewOpt(){const g=id=>document.getElementById(id).value.trim(), err=t=>{document.getElementById('no-err').textContent=t;document.getElementById('no-name').focus()};
   const name=g('no-name');if(!name)return err('Bitte den Namen angeben.');
   if(D.optiker.some(o=>o.name.toLowerCase()===name.toLowerCase()))return err(name+' gibt es schon.');
   const filialen=g('no-stores').split(',').map(s=>s.trim()).filter(Boolean);
-  const body={name,status:g('no-status'),kundenprogramm:g('no-iom'),zahlung:g('no-pay'),filialen:filialen.length?filialen:[name]};
+  const body={name,status:g('no-status'),kundenprogramm:g('no-iom'),zahlung:g('no-pay'),app_art:g('no-app'),tarif_id:g('no-tarif')?+g('no-tarif'):null,filialen:filialen.length?filialen:[name]};
   K_FIELDS.forEach(([k])=>body[k]=g('no-'+k));
   const r=await aendern('POST','/verwaltung/optiker',body,name+' wurde angelegt.');if(r){newOpt=false}renderKunden()}
 function renderKunden(keep){
@@ -477,6 +492,8 @@ function renderKunden(keep){
       <div><label for="no-status">Status</label><select class="txt" id="no-status">${STAT.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
       <div class="wide2"><label for="no-stores">Filialen (mit Komma getrennt)</label><input class="txt" id="no-stores" placeholder="z. B. Linz, Wels"></div>
       <div><label for="no-iom">Kundenverwaltungsprogramm</label><input class="txt" id="no-iom" placeholder="z. B. IOM"></div>
+      <div><label for="no-app">App</label><select class="txt" id="no-app">${Object.entries(APP_ART).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
+      <div><label for="no-tarif">Paket</label><select class="txt" id="no-tarif">${paketOptionen(null)}</select></div>
       ${K_FIELDS.map(([k,l,ph])=>`<div><label for="no-${k}">${l.replace(' *','')}</label><input class="txt" id="no-${k}" placeholder="${esc(ph)}" ${k==='email'?'type="email"':k==='telefon'?'type="tel"':''}></div>`).join('')}
       <div><label for="no-pay">Zahlungskondition</label><select class="txt" id="no-pay">${Object.entries(PAY).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
     </div><p class="hint" id="no-err" role="alert" style="color:var(--warn);font-weight:700;margin:10px 0 0"></p>
@@ -488,10 +505,64 @@ function renderKunden(keep){
     <div class="ff3" style="margin-bottom:12px">
       <div class="wide2"><label for="k-${o.id}-name">Name des Optikers</label><input class="txt" id="k-${o.id}-name" value="${esc(o.name)}" onchange="setCust(${o.id},'name',this)"></div>
       <div><label for="k-${o.id}-status">Status</label><select class="txt" id="k-${o.id}-status" onchange="setCust(${o.id},'status',this)">${STAT.map(([v,l])=>`<option value="${v}" ${o.status===v?'selected':''}>${l}</option>`).join('')}</select></div>
-      <div><label for="k-${o.id}-kundenprogramm">Kundenverwaltungsprogramm</label><input class="txt" id="k-${o.id}-kundenprogramm" value="${esc(o.kundenprogramm)}" onchange="setCust(${o.id},'kundenprogramm',this)"></div></div>
+      <div><label for="k-${o.id}-kundenprogramm">Kundenverwaltungsprogramm</label><input class="txt" id="k-${o.id}-kundenprogramm" value="${esc(o.kundenprogramm)}" onchange="setCust(${o.id},'kundenprogramm',this)"></div>
+      <div><label for="k-${o.id}-app_art">App</label><select class="txt" id="k-${o.id}-app_art" onchange="setCust(${o.id},'app_art',this)">${Object.entries(APP_ART).map(([v,l])=>`<option value="${v}" ${o.app_art===v?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div><label for="k-${o.id}-tarif_id">Paket</label><select class="txt" id="k-${o.id}-tarif_id" onchange="setCust(${o.id},'tarif_id',this)">${paketOptionen(o)}</select></div></div>
+    <p class="kosten" style="margin:0 0 12px">Kosten: ${kostenText(o)}</p>
     <div class="ff3">${K_FIELDS.map(f=>kField(o,f)).join('')}<div><label for="k-${o.id}-zahlung">Zahlungskondition</label><select class="txt" id="k-${o.id}-zahlung" onchange="setCust(${o.id},'zahlung',this)">${Object.entries(PAY).map(([v,l])=>`<option value="${v}" ${o.zahlung===v?'selected':''}>${l}</option>`).join('')}</select></div></div></div>`).join('')}
   <p class="note">Gelöscht werden können nur Optiker „In Einrichtung“, die noch keine Zugänge haben.</p>`;
   missInfo(); if(fid){const el=document.getElementById(fid);if(el)el.focus()}
+}
+
+/* ===================== Tarife ===================== */
+const T_PREISE=[['preis_filiale','je Filiale / Monat'],['preis_endkunde','je Endkunde / Monat'],['einrichtung','Einrichtung (einmalig)'],['eigene_app_monat','Aufpreis eigene App / Monat'],['eigene_app_einmalig','Aufpreis eigene App (einmalig)']];
+let tarifNeu=false, tarifDel=null, tarifArchivOffen=false;
+const geld=v=>{v=String(v).trim().replace(/\s|€/g,'');if(!v)return 0;if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return isFinite(n)&&n>=0&&n<=1e6?Math.round(n*1e4)/1e4:NaN};
+const geldIn=n=>n?Number(n).toLocaleString('de-AT',{minimumFractionDigits:2,maximumFractionDigits:4,useGrouping:false}):'';
+const tarif=id=>D.tarife.find(t=>t.id===id);
+const nutzer=t=>D.optiker.filter(o=>tarifVon(o)===t);
+async function setTarif(id,k,el){let v;
+  if(k==='name'){v=el.value.trim();if(!v){el.value=tarif(id).name;return}}else if(k==='beschreibung')v=el.value.trim();
+  else{v=geld(el.value);if(isNaN(v)){flash=['warn','Bitte einen gültigen Betrag eingeben, z. B. 39,00.'];renderTarife();return}el.value=geldIn(v)}
+  const r=await api('PATCH',`/verwaltung/tarife/${id}`,{[k]:v});
+  if(!r.ok){flash=['warn',r.fehler];await laden();renderTarife();return}
+  tarif(id)[k]=v;flash=null;flashSaved();if(k==='name'||T_PREISE.some(p=>p[0]===k))renderTarife(true)}
+async function tarifAktion(id,was){const t=tarif(id);
+  if(was==='standard')await aendern('POST',`/verwaltung/tarife/${id}/standard`,{},t.name+' ist jetzt das Standardpaket.');
+  else if(was==='archiv')await aendern('PATCH',`/verwaltung/tarife/${id}`,{archiviert:!t.archiviert},t.name+(t.archiviert?' ist wieder aktiv.':' archiviert.'));
+  else if(was==='loeschen'){if(tarifDel!==id){tarifDel=id;renderTarife(true);return}tarifDel=null;await aendern('DELETE',`/verwaltung/tarife/${id}`,undefined,t.name+' gelöscht.')}
+  renderTarife()}
+async function saveTarifNeu(){const err=t=>{document.getElementById('tn-err').textContent=t};const name=document.getElementById('tn-name').value.trim();
+  if(!name){err('Bitte einen Namen angeben.');document.getElementById('tn-name').focus();return}
+  const body={name,beschreibung:document.getElementById('tn-beschreibung').value.trim()};
+  for(const [k] of T_PREISE){const v=geld(document.getElementById('tn-'+k).value);if(isNaN(v)){err('Bitte gültige Beträge eingeben, z. B. 39,00.');return}body[k]=v}
+  const r=await aendern('POST','/verwaltung/tarife',body,name+' wurde angelegt.');if(r)tarifNeu=false;renderTarife()}
+function tarifKarte(t){const n=nutzer(t), summe=n.reduce((a,o)=>a+kosten(o).monat,0);
+  return `<div class="card" style="margin-top:14px"><div class="khead"><div class="grow"><h2>${esc(t.name)} ${t.standard?'<span class="badge b-ok">Standard</span>':''}${t.archiviert?'<span class="badge b-mute">Archiviert</span>':''}</h2>
+      <div class="sub">${n.length?n.length+' Optiker: '+n.map(o=>esc(o.name)).join(', ')+' · zusammen '+eur(summe)+' pro Monat':'Keinem Optiker zugeordnet'}</div></div>
+    <div class="acts">${!t.standard&&!t.archiviert?`<button class="btn sm" onclick="tarifAktion(${t.id},'standard')">Als Standard</button>`:''}
+      ${!t.standard?`<button class="btn sm" onclick="tarifAktion(${t.id},'archiv')">${t.archiviert?'Wieder aktivieren':'Archivieren'}</button>`:''}
+      ${!t.standard&&!n.length?`<button class="btn sm" onclick="tarifAktion(${t.id},'loeschen')">${tarifDel===t.id?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div>
+    <div class="ff3"><div><label for="t-${t.id}-name">Name</label><input class="txt" id="t-${t.id}-name" value="${esc(t.name)}" onchange="setTarif(${t.id},'name',this)"></div>
+      ${T_PREISE.map(([k,l])=>`<div><label for="t-${t.id}-${k}">${l} (€)</label><input class="txt" id="t-${t.id}-${k}" inputmode="decimal" placeholder="0,00" value="${geldIn(t[k])}" onchange="setTarif(${t.id},'${k}',this)"></div>`).join('')}
+      <div class="wide3"><label for="t-${t.id}-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="t-${t.id}-beschreibung" rows="2" placeholder="z. B. was im Paket enthalten ist" onchange="setTarif(${t.id},'beschreibung',this)">${esc(t.beschreibung)}</textarea></div></div></div>`}
+function renderTarife(keep){
+  const fid=keep&&document.activeElement&&document.activeElement.id, aktiv=D.tarife.filter(t=>!t.archiviert), archiv=D.tarife.filter(t=>t.archiviert);
+  document.getElementById('app').innerHTML=`
+  <div class="head"><div class="grow"><h1>Tarife</h1><p>Pakete mit Preisen je Filiale und je registriertem Endkunden (netto). Das Standardpaket gilt für alle Optiker ohne eigenes Paket. Preisänderungen gelten sofort für alle zugeordneten Optiker und werden sofort gespeichert.</p></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="saved" id="savedMsg">✓ Gespeichert</span>
+    <button class="btn pri" onclick="tarifNeu=true;flash=null;renderTarife();document.getElementById('tn-name').focus()" ${tarifNeu?'disabled':''}>+ Neues Paket</button></div></div>
+  ${flashHTML()}
+  ${tarifNeu?`<div class="card newopt" style="margin-top:18px"><h2>Neues Paket</h2><div class="sub">${D.tarife.length?'Paket anlegen und danach beim Optiker unter „Kundendaten“ auswählen.':'Das erste Paket wird automatisch das Standardpaket.'}</div>
+    <div class="ff3"><div><label for="tn-name">Name *</label><input class="txt" id="tn-name" placeholder="z. B. Standard"></div>
+      ${T_PREISE.map(([k,l])=>`<div><label for="tn-${k}">${l} (€)</label><input class="txt" id="tn-${k}" inputmode="decimal" placeholder="0,00"></div>`).join('')}
+      <div class="wide3"><label for="tn-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="tn-beschreibung" rows="2"></textarea></div></div>
+    <p class="hint" id="tn-err" role="alert" style="color:var(--warn);font-weight:700;margin:10px 0 0"></p>
+    <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" onclick="saveTarifNeu()">Paket anlegen</button><button class="btn" onclick="tarifNeu=false;renderTarife()">Abbrechen</button></div></div>`:''}
+  ${aktiv.length?aktiv.map(tarifKarte).join(''):tarifNeu?'':'<div class="card" style="margin-top:18px"><p class="empty">Noch keine Pakete. Leg das erste mit „+ Neues Paket“ an – es wird automatisch das Standardpaket.</p></div>'}
+  ${archiv.length?`<p class="note" style="margin-top:18px"><a href="#" onclick="tarifArchivOffen=!tarifArchivOffen;renderTarife();return false">${tarifArchivOffen?'Archivierte Pakete ausblenden':'Archivierte Pakete anzeigen ('+archiv.length+')'}</a></p>${tarifArchivOffen?archiv.map(tarifKarte).join(''):''}`:''}
+  <p class="note">Kosten pro Monat = Filialen × Preis je Filiale + registrierte Endkunden × Preis je Endkunde (+ Aufpreis bei eigener App). Endkunden zählen erst, wenn die Kunden-App am Server läuft – bis dahin 0. Löschen geht nur bei Paketen ohne Optiker, sonst archivieren.</p>`;
+  if(fid){const el=document.getElementById(fid);if(el)el.focus()}
 }
 
 /* ===================== Interessenten ===================== */
@@ -561,11 +632,11 @@ function renderLeads(keep){
 }
 
 /* ===================== Navigation ===================== */
-function go(v){view=v;newOpt=false;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
+function go(v){view=v;newOpt=false;tarifNeu=false;tarifDel=null;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
 function navBadge(){}
 function renderAll(){navCnt();document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  if(view==='rechnungen')renderInv();else if(view==='firma')renderFirma();else if(view==='kunden')renderKunden();else if(view==='leads')renderLeads();else if(view==='support')renderSupport();else render()}
-({'#rechnungen':'rechnungen','#firma':'firma','#kunden':'kunden','#leads':'leads','#nachrichten':'support'})[location.hash]&&(view=({'#rechnungen':'rechnungen','#firma':'firma','#kunden':'kunden','#leads':'leads','#nachrichten':'support'})[location.hash]);
+  if(view==='rechnungen')renderInv();else if(view==='tarife')renderTarife();else if(view==='firma')renderFirma();else if(view==='kunden')renderKunden();else if(view==='leads')renderLeads();else if(view==='support')renderSupport();else render()}
+const HASH={'#tarife':'tarife','#rechnungen':'rechnungen','#firma':'firma','#kunden':'kunden','#leads':'leads','#nachrichten':'support'};if(HASH[location.hash])view=HASH[location.hash];
 
 (async function start(){
   const ich=await api('GET','/auth/ich');
@@ -574,7 +645,7 @@ function renderAll(){navCnt();document.querySelectorAll('.nav button').forEach(b
   ICH=ich.benutzer;document.getElementById('wer').textContent=ICH.name;
   await laden();renderAll();
   // Neue Demo-Anfragen usw. sehen, wenn man zurück in den Tab kommt
-  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!document.querySelector('#app input:focus,#app textarea:focus')&&!newOpt&&!leadEdit&&!filEdit&&!invite){await laden();renderAll()}});
+  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!document.querySelector('#app input:focus,#app textarea:focus')&&!newOpt&&!leadEdit&&!filEdit&&!invite&&!tarifNeu){await laden();renderAll()}});
 })();
 </script>
 <!-- ===== Runde 3: Glas-Dropdowns ===== -->
