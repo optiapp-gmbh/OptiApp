@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.3">
+<meta name="version" content="Verwaltung v1.4">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -289,7 +289,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.3 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.4 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -616,19 +616,47 @@ async function setTarif(id,k,el){let v;
 async function tarifAktion(id,was){const t=tarif(id);
   if(was==='standard')await aendern('POST',`/verwaltung/tarife/${id}/standard`,{},t.name+' ist jetzt das Standardpaket.');
   else if(was==='archiv')await aendern('PATCH',`/verwaltung/tarife/${id}`,{archiviert:!t.archiviert},t.name+(t.archiviert?' ist wieder aktiv.':' archiviert.'));
-  else if(was==='loeschen'){if(tarifDel!==id){tarifDel=id;renderTarife(true);return}tarifDel=null;await aendern('DELETE',`/verwaltung/tarife/${id}`,undefined,t.name+' gelöscht.')}
+  else if(was==='loeschen'){const n=nutzer(t);
+    if(t.standard){flash=['warn',`„${t.name}“ ist das Standardpaket und kann nicht gelöscht werden. Zuerst ein anderes Paket „Als Standard“ festlegen.`];tarifDel=null}
+    else if(n.length){flash=['warn',`„${t.name}“ kann nicht gelöscht werden – es ist ${n.length===1?'einem Optiker':n.length+' Optikern'} zugeordnet (${n.map(o=>o.name).join(', ')}). Zuerst unter „Kundendaten“ ein anderes Paket wählen.`];tarifDel=null}
+    else{flash=null;tarifDel=id}
+    renderTarife();if(flash)window.scrollTo({top:0,behavior:'smooth'});return}
+  else if(was==='loeschen-ok'){tarifDel=null;await aendern('DELETE',`/verwaltung/tarife/${id}`,undefined,t.name+' gelöscht.')}
   renderTarife()}
+/* Staffel im Formular „Neues Paket“ – wird erst mit „Paket anlegen“ gespeichert; nur der Staffel-Teil wird neu gezeichnet, damit Name/Preise erhalten bleiben */
+let neuStaffel={art:'stufen',zeilen:[]};
+function neuStaffelTarif(){const g=document.getElementById('tn-preis_endkunde'),p=g?geld(g.value):0;
+  return {preis_endkunde:isNaN(p)?0:p,staffel_art:neuStaffel.art,staffel:neuStaffel.zeilen.map(r=>({ueber:Number(String(r.ueber).replace(/[.\s]/g,'')),preis:geld(r.preis)})).filter(x=>Number.isInteger(x.ueber)&&x.ueber>0&&!isNaN(x.preis))}}
+function staffelNeuHTML(){const z=neuStaffel.zeilen;
+  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h2 style="font-size:16px">Staffel je Endkunde <span class="hint" style="font-weight:400">(optional)</span></h2>
+    <div class="sub">Bis zur ersten Grenze gilt der Preis „je Endkunde / Monat“ von oben.</div>
+    <div class="ff3"><div class="wide2"><label for="tn-staffel_art">Berechnung</label><select class="txt" id="tn-staffel_art" onchange="neuStaffel.art=this.value;neuStaffelMsg()">${Object.entries(STAFFEL_ART).map(([v,l])=>`<option value="${v}" ${neuStaffel.art===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+    ${z.map((r,i)=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>über</span><input class="txt" style="width:130px" id="sn-${i}-u" inputmode="numeric" aria-label="Grenze Zeile ${i+1}" placeholder="z. B. 1000" value="${esc(r.ueber)}" oninput="neuStaffel.zeilen[${i}].ueber=this.value.trim();neuStaffelMsg()"><span>Endkunden:</span>
+      <input class="txt" style="width:130px" id="sn-${i}-p" inputmode="decimal" aria-label="Preis Zeile ${i+1}" placeholder="0,10" value="${esc(r.preis)}" oninput="neuStaffel.zeilen[${i}].preis=this.value.trim();neuStaffelMsg()"><span>€ je Endkunde / Monat</span>
+      <button class="btn sm" type="button" onclick="neuStaffel.zeilen.splice(${i},1);neuStaffelZeichnen()">Entfernen</button></div>`).join('')}
+    <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm" type="button" onclick="neuStaffel.zeilen.push({ueber:'',preis:''});neuStaffelZeichnen();document.getElementById('sn-'+(neuStaffel.zeilen.length-1)+'-u').focus()">+ Staffel-Zeile</button></div>
+    <p class="hint" id="sn-msg" style="margin:8px 0 0">${staffelBeispiel(neuStaffelTarif())}</p></div>`}
+function neuStaffelZeichnen(){const el=document.getElementById('staffel-n');if(el)el.innerHTML=staffelNeuHTML()}
+function neuStaffelMsg(){const el=document.getElementById('sn-msg');if(el)el.innerHTML=staffelBeispiel(neuStaffelTarif())}
 async function saveTarifNeu(){const err=t=>{document.getElementById('tn-err').textContent=t};const name=document.getElementById('tn-name').value.trim();
   if(!name){err('Bitte einen Namen angeben.');document.getElementById('tn-name').focus();return}
   const body={name,beschreibung:document.getElementById('tn-beschreibung').value.trim()};
   for(const [k] of T_PREISE){const v=geld(document.getElementById('tn-'+k).value);if(isNaN(v)){err('Bitte gültige Beträge eingeben, z. B. 39,00.');return}body[k]=v}
-  const r=await aendern('POST','/verwaltung/tarife',body,name+' wurde angelegt.');if(r)tarifNeu=false;renderTarife()}
+  const st=[];for(const r of neuStaffel.zeilen){if(r.ueber===''&&r.preis==='')continue;
+    const u=Number(String(r.ueber).replace(/[.\s]/g,'')),pr=geld(r.preis);
+    if(!Number.isInteger(u)||u<1){err('Staffel: Grenze bitte als ganze Zahl über 0 eingeben, z. B. 1000.');return}
+    if(r.preis===''||isNaN(pr)){err('Staffel: Bitte einen gültigen Preis eingeben, z. B. 0,10.');return}
+    if(st.some(x=>x.ueber===u)){err(`Staffel: Die Grenze ${u} kommt doppelt vor.`);return}st.push({ueber:u,preis:pr})}
+  body.staffel=st;body.staffel_art=neuStaffel.art;
+  const r=await aendern('POST','/verwaltung/tarife',body,name+' wurde angelegt.');if(r){tarifNeu=false;neuStaffel={art:'stufen',zeilen:[]}}renderTarife()}
 function tarifKarte(t){const n=nutzer(t), summe=n.reduce((a,o)=>a+kosten(o).monat,0);
   return `<div class="card" style="margin-top:14px"><div class="khead"><div class="grow"><h2>${esc(t.name)} ${t.standard?'<span class="badge b-ok">Standard</span>':''}${t.archiviert?'<span class="badge b-mute">Archiviert</span>':''}</h2>
       <div class="sub">${n.length?n.length+' Optiker: '+n.map(o=>esc(o.name)).join(', ')+' · zusammen '+eur(summe)+' pro Monat':'Keinem Optiker zugeordnet'}</div></div>
     <div class="acts">${!t.standard&&!t.archiviert?`<button class="btn sm" onclick="tarifAktion(${t.id},'standard')">Als Standard</button>`:''}
       ${!t.standard?`<button class="btn sm" onclick="tarifAktion(${t.id},'archiv')">${t.archiviert?'Wieder aktivieren':'Archivieren'}</button>`:''}
-      ${!t.standard&&!n.length?`<button class="btn sm" onclick="tarifAktion(${t.id},'loeschen')">${tarifDel===t.id?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div>
+      <button class="btn sm" onclick="tarifAktion(${t.id},'loeschen')" ${tarifDel===t.id?'disabled':''}>Löschen</button></div></div>
+    ${tarifDel===t.id?`<div class="flash warn" role="alert" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px"><span class="grow">Paket „${esc(t.name)}“ wirklich endgültig löschen? Das kann nicht rückgängig gemacht werden.</span>
+      <button class="btn sm pri" onclick="tarifAktion(${t.id},'loeschen-ok')">Ja, löschen</button><button class="btn sm" onclick="tarifDel=null;renderTarife()">Abbrechen</button></div>`:''}
     <div class="ff3"><div><label for="t-${t.id}-name">Name</label><input class="txt" id="t-${t.id}-name" value="${esc(t.name)}" onchange="setTarif(${t.id},'name',this)"></div>
       ${T_PREISE.map(([k,l])=>`<div><label for="t-${t.id}-${k}">${l} (€)</label><input class="txt" id="t-${t.id}-${k}" inputmode="decimal" placeholder="0,00" value="${geldIn(t[k])}" onchange="setTarif(${t.id},'${k}',this)"></div>`).join('')}
       <div class="wide3"><label for="t-${t.id}-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="t-${t.id}-beschreibung" rows="2" placeholder="z. B. was im Paket enthalten ist" onchange="setTarif(${t.id},'beschreibung',this)">${esc(t.beschreibung)}</textarea></div></div>
@@ -669,13 +697,14 @@ function renderTarife(keep){
   ${flashHTML()}
   ${tarifNeu?`<div class="card newopt" style="margin-top:18px"><h2>Neues Paket</h2><div class="sub">${D.tarife.length?'Paket anlegen und danach beim Optiker unter „Kundendaten“ auswählen.':'Das erste Paket wird automatisch das Standardpaket.'}</div>
     <div class="ff3"><div><label for="tn-name">Name *</label><input class="txt" id="tn-name" placeholder="z. B. Standard"></div>
-      ${T_PREISE.map(([k,l])=>`<div><label for="tn-${k}">${l} (€)</label><input class="txt" id="tn-${k}" inputmode="decimal" placeholder="0,00"></div>`).join('')}
+      ${T_PREISE.map(([k,l])=>`<div><label for="tn-${k}">${l} (€)</label><input class="txt" id="tn-${k}" inputmode="decimal" placeholder="0,00" ${k==='preis_endkunde'?'oninput="neuStaffelMsg()"':''}></div>`).join('')}
       <div class="wide3"><label for="tn-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="tn-beschreibung" rows="2"></textarea></div></div>
+    <div id="staffel-n">${staffelNeuHTML()}</div>
     <p class="hint" id="tn-err" role="alert" style="color:var(--warn);font-weight:700;margin:10px 0 0"></p>
-    <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" onclick="saveTarifNeu()">Paket anlegen</button><button class="btn" onclick="tarifNeu=false;renderTarife()">Abbrechen</button></div></div>`:''}
+    <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" onclick="saveTarifNeu()">Paket anlegen</button><button class="btn" onclick="tarifNeu=false;neuStaffel={art:'stufen',zeilen:[]};renderTarife()">Abbrechen</button></div></div>`:''}
   ${aktiv.length?aktiv.map(tarifKarte).join(''):tarifNeu?'':'<div class="card" style="margin-top:18px"><p class="empty">Noch keine Pakete. Leg das erste mit „+ Neues Paket“ an – es wird automatisch das Standardpaket.</p></div>'}
   ${archiv.length?`<p class="note" style="margin-top:18px"><a href="#" onclick="tarifArchivOffen=!tarifArchivOffen;renderTarife();return false">${tarifArchivOffen?'Archivierte Pakete ausblenden':'Archivierte Pakete anzeigen ('+archiv.length+')'}</a></p>${tarifArchivOffen?archiv.map(tarifKarte).join(''):''}`:''}
-  <p class="note">Kosten pro Monat = Filialen × Preis je Filiale + registrierte Endkunden × Preis je Endkunde (bzw. nach Staffel) (+ Aufpreis bei eigener App). Endkunden zählen erst, wenn die Kunden-App am Server läuft – bis dahin 0. Löschen geht nur bei Paketen ohne Optiker, sonst archivieren.</p>`;
+  <p class="note">Kosten pro Monat = Filialen × Preis je Filiale + registrierte Endkunden × Preis je Endkunde (bzw. nach Staffel) (+ Aufpreis bei eigener App). Endkunden zählen erst, wenn die Kunden-App am Server läuft – bis dahin 0. Löschen geht nur bei Paketen, die keinem Optiker zugeordnet und nicht Standard sind – sonst archivieren. Bereits erstellte Rechnungen bleiben unverändert.</p>`;
   if(fid){const el=document.getElementById(fid);if(el)el.focus()}
 }
 
