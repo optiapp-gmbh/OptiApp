@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v1.3">
+<meta name="version" content="Website v1.4">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -24,10 +24,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <title>OptiApp – die eigene App für Ihr Optikgeschäft</title>
 <meta name="description" content="OptiApp ist die Kunden-App mit Ihrem Namen und Logo – mit Brillenpass, Terminbuchung, Schadensmeldung und einem Dashboard für Ihr Team.">
 <link rel="canonical" href="https://optiapp.at/">
-<link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/img/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
- {"@type":"Organization","@id":"https://optiapp.at/#org","name":"OptiApp","url":"https://optiapp.at/","logo":"https://optiapp.at/img/icon.svg","email":"office@optiapp.at"},
+ {"@type":"Organization","@id":"https://optiapp.at/#org","name":"OptiApp","url":"https://optiapp.at/","logo":"https://optiapp.at/img/icon-512.png","email":"office@optiapp.at"},
  {"@type":"WebSite","@id":"https://optiapp.at/#website","name":"OptiApp","url":"https://optiapp.at/","inLanguage":"de","publisher":{"@id":"https://optiapp.at/#org"}}
 ]}
 </script>
