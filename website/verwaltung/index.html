@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.1">
+<meta name="version" content="Verwaltung v1.2">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -270,6 +270,7 @@ html[data-gt="light"] .gs-opt.on::before{border-color:var(--gs-acc,#141922)}
 html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border-color:rgba(205,140,20,.5)!important}
 .txt.late{border-color:var(--warn)!important}
 .storno.paidst{border-color:#1E7B4F;color:#1E7B4F}
+.mbar .btn.pri{background:var(--lens)!important;border-color:var(--lens)!important;color:#fff!important}.mbar .btn:disabled{opacity:.45;cursor:not-allowed}
 .wer{font-size:14px;font-weight:700;color:var(--muted);text-decoration:none;margin-right:6px;white-space:nowrap}.wer:hover{color:var(--ink)}
 </style>
 </head>
@@ -287,7 +288,8 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
   <span class="grow"></span><span class="gt-mount" title="Darstellung"></span><a class="wer" href="/konto.html" title="Mein Zugang – dort auch abmelden"><span id="wer"></span></a>
 </div></header>
 <main class="main" id="app"></main>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.1 · intern, nur für OptiApp</p>
+<div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.2 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -433,9 +435,87 @@ async function resend(id){const r=await api('POST',`/konten/${id}/einladung`,{})
 async function sperren(id,aktiv){if(!aktiv&&zArm!==id){zArm=id;renderDetail();return}zArm=null;
   await aendern('PATCH',`/konten/${id}`,{aktiv},aktiv?'Zugang entsperrt.':'Zugang gesperrt – die Person ist überall abgemeldet.');render()}
 
-/* ===================== Rechnungen / Nachrichten (folgen) ===================== */
-function renderInv(){document.getElementById('app').innerHTML=`<div class="head"><div class="grow"><h1>Rechnungen</h1><p>Monatliche Rechnungen an unsere Optiker.</p></div></div>
-  <div class="card" style="margin-top:18px"><p class="empty">Rechnungen kommen in einem der nächsten Schritte. Pakete und Preise pflegst du unter <a href="#tarife" onclick="go('tarife');return false">Tarife</a>.</p></div>`}
+/* ===================== Rechnungen (v1.2) =====================
+   Der Server rechnet und vergibt die Nummern; Rechnungen sind danach unveränderlich (Storno = eigene Stornorechnung). */
+const eur2=n=>Number(n||0).toLocaleString('de-AT',{style:'currency',currency:'EUR'});
+const eur4=n=>Number(n||0).toLocaleString('de-AT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:4});
+const LOGO_SVG=(()=>{const l=document.querySelector('header .logo').cloneNode(true);l.setAttribute('height','34');l.style.color='#172235';return l.outerHTML})();
+const ymOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const MONATE=(()=>{const n=new Date(),r=[];for(let i=0;i<12;i++)r.push(ymOf(new Date(n.getFullYear(),n.getMonth()-i,1)));return r})();
+const monatLang=ym=>new Date(ym+'-15T12:00').toLocaleDateString('de-AT',{month:'long',year:'numeric'});
+let per=MONATE[1], ekEingabe={}, invArm=null, vorschau=null;
+const gueltigeRe=(oid,ym)=>D.rechnungen.find(v=>v.optiker_id===oid&&v.zeitraum===ym&&v.art==='rechnung'&&!v.storniert);
+const hatErste=oid=>D.rechnungen.some(v=>v.optiker_id===oid&&v.art==='rechnung'&&!v.storniert);
+function warum(o){if(o.status==='setup')return 'In Einrichtung';if(o.erstellt&&ymOf(new Date(o.erstellt))>per)return 'Erst ab '+monatLang(ymOf(new Date(o.erstellt)));if(!tarifVon(o))return 'Kein Paket';return ''}
+function schaetzung(o){const k=kosten(o);if(!k)return null;const ek=ekEingabe[o.id]||0;
+  return k.fil*k.t.preis_filiale+ek*k.t.preis_endkunde+(k.eig?k.t.eigene_app_monat:0)+(hatErste(o.id)?0:k.einmalig)}
+function statusRe(v){if(v.art==='storno')return `<span class="badge b-mute">Storno zu ${esc(v.inhalt.storno.nummer)}</span>`;if(v.storniert)return '<span class="badge b-mute">Storniert</span>';
+  if(v.bezahlt)return `<label class="paidd"><span class="badge b-ok" style="align-self:flex-start">Bezahlt am</span><input class="txt" type="date" id="pd-${v.id}" value="${esc(v.bezahlt)}" min="${esc(v.datum)}" max="${todayISO()}" aria-label="Bezahldatum ${esc(v.nummer)}" onchange="setBezahlt(${v.id},this.value)"></label>`;
+  return v.faellig<todayISO()?'<span class="badge b-warn">Überfällig</span>':'<span class="badge b-warn" style="background:var(--mute-bg);color:var(--ink)">Offen</span>'}
+function renderInv(keep){
+  const fid=keep&&document.activeElement&&document.activeElement.id;
+  const rows=D.optiker.map(o=>({o,why:warum(o),re:gueltigeRe(o.id,per)}));
+  const offen=rows.filter(r=>!r.why&&!r.re), invs=D.rechnungen, miss=coMiss();
+  document.getElementById('app').innerHTML=`
+  <div class="head"><div class="grow"><h1>Rechnungen</h1><p>Monatliche Abrechnung nach dem Paket des Optikers. Alle Beträge netto, zzgl. 20 % USt. Erstellte Rechnungen lassen sich nicht mehr ändern – nur stornieren.</p></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="flabel" for="perSel">Abrechnungsmonat</label><select class="sel" id="perSel" onchange="per=this.value;flash=null;renderInv()">${MONATE.map((m,i)=>`<option value="${m}" ${m===per?'selected':''}>${monatLang(m)}${i===0?' (laufend)':i===1?' (Vormonat)':''}</option>`).join('')}</select></div></div>
+  ${flashHTML()}
+  ${miss?`<div class="flash warn" role="status">Für gültige Rechnungen fehlen noch ${miss} Angabe${miss>1?'n':''} in den <a href="#firma" onclick="go('firma');return false">Firmendaten</a> (gelb markiert, z. B. UID-Nummer, IBAN, BIC). Bis dahin kann keine Rechnung erstellt werden.</div>`:''}
+  <div class="card" style="margin-top:18px"><h2>Abrechnung ${esc(monatLang(per))}</h2><div class="sub">${offen.length} Rechnung${offen.length===1?'':'en'} offen. Endkunden-Zahl bitte eintragen, solange die Kunden-App noch nicht am Server läuft.</div>
+    <div class="tblwrap"><table class="inv"><thead><tr><th>Optiker</th><th class="num">Filialen</th><th class="num">Endkunden<br>am Monatsende</th><th>Paket</th><th class="num">Betrag netto<br>(ca.)</th><th class="num">Rechnung</th></tr></thead><tbody>
+    ${rows.length?rows.map(({o,why,re})=>{const k=kosten(o);return `<tr><td class="name"><b>${esc(o.name)}</b><span>${badge(o.status)} ${o.zahlung==='sepa'?'· SEPA':''}</span></td>
+      <td class="num">${o.filialen.length}</td>
+      <td class="num">${re?nf(re.inhalt.endkunden):why?'–':`<input class="money" id="ek-${o.id}" type="number" min="0" step="1" inputmode="numeric" aria-label="Endkunden ${esc(o.name)}" value="${ekEingabe[o.id]||0}" oninput="ekEingabe[${o.id}]=Math.max(0,parseInt(this.value)||0);renderInv(true)">`}</td>
+      <td>${k?esc(k.t.name):'–'}${!re&&!why&&!hatErste(o.id)&&k&&k.einmalig?'<div class="hint">+ einmalige Kosten (erste Rechnung)</div>':''}</td>
+      <td class="num">${re?eur2(re.netto):why?'–':eur2(schaetzung(o))}</td>
+      <td class="num">${re?`<button class="btn sm" onclick="openInv(${re.id})">${esc(re.nummer)} ansehen</button>`:why?`<span class="hint">${esc(why)}</span>`:`<button class="btn sm pri" id="cr-${o.id}" onclick="pruefen(${o.id})" ${miss?'disabled':''}>Rechnung erstellen …</button>`}</td></tr>`}).join('')
+      :'<tr><td colspan="6" class="empty">Noch keine Optiker.</td></tr>'}
+    </tbody></table></div>
+    <p class="note">„Rechnung erstellen …“ zeigt zuerst eine Vorschau. Erst beim Bestätigen wird die Rechnungsnummer vergeben. Einmalige Kosten (Einrichtung, eigene App) kommen automatisch auf die erste Rechnung eines Optikers. Optiker „In Einrichtung“ werden nicht verrechnet.</p></div>
+  <div class="card" style="margin-top:14px"><h2>Erstellte Rechnungen</h2><div class="sub">${invs.length?invs.length+' Beleg'+(invs.length>1?'e':'')+', neueste zuerst. Werden 7 Jahre aufbewahrt.':'Noch keine Rechnungen erstellt.'}</div>
+    ${invs.length?`<div class="tblwrap"><table class="inv"><thead><tr><th>Nummer</th><th>Datum</th><th>Optiker</th><th>Zeitraum</th><th class="num">Netto</th><th class="num">Brutto</th><th>Status</th><th class="num"></th></tr></thead><tbody>
+    ${invs.map(v=>`<tr class="${v.storniert?'strike':''}"><td><b>${esc(v.nummer)}</b>${v.art==='storno'?'<div class="hint">Stornorechnung</div>':''}</td><td>${fmtD(v.datum)}</td><td>${esc(v.inhalt.an.name)}</td><td>${esc(v.inhalt.zeitraumText)}</td>
+      <td class="num amt">${eur2(v.netto)}</td><td class="num amt">${eur2(v.brutto)}</td><td>${statusRe(v)}</td>
+      <td class="num"><div class="acts"><button class="btn sm" onclick="openInv(${v.id})">Ansehen / PDF</button>${v.art==='rechnung'&&!v.storniert?`<button class="btn sm" onclick="setBezahlt(${v.id},${v.bezahlt?'null':'todayISO()'})">${v.bezahlt?'Als offen markieren':'Bezahlt'}</button><button class="btn sm" onclick="stornieren(${v.id})">${invArm===v.id?'Wirklich stornieren?':'Stornieren'}</button>`:''}</div></td></tr>`).join('')}
+    </tbody><tfoot>${(()=>{const ok=invs.filter(v=>v.art==='rechnung'&&!v.storniert);return `<tr><td colspan="4">Gültige Rechnungen: ${ok.length}</td><td class="num">${eur2(ok.reduce((a,v)=>a+v.netto,0))}</td><td class="num">${eur2(ok.reduce((a,v)=>a+v.brutto,0))}</td><td colspan="2" class="hint" style="font-weight:700">offen: ${eur2(ok.filter(v=>!v.bezahlt).reduce((a,v)=>a+v.brutto,0))} brutto</td></tr>`})()}</tfoot></table></div>`:''}
+  </div>`;
+  if(fid){const el=document.getElementById(fid);if(el){el.focus();if(el.type==='number'){const n=el.value.length;try{el.setSelectionRange(n,n)}catch(e){}}}}
+}
+async function pruefen(oid){
+  const body={optiker_id:oid,zeitraum:per,endkunden:ekEingabe[oid]||0};
+  const r=await api('POST','/verwaltung/rechnungen/vorschau',body);
+  if(!r.ok){flash=['warn',r.fehler];renderInv();return}
+  vorschau={body,r};
+  const v={nummer:'(wird beim Erstellen vergeben)',art:'rechnung',datum:todayISO(),faellig:new Date(Date.now()+(parseInt(co('due'))||14)*864e5).isoDay(),netto:r.netto,ust:r.ust,brutto:r.brutto,inhalt:r.inhalt};
+  zeigeDoc(invHTML(v,true),`<button class="btn pri" id="mkBtn" onclick="erstellen()" ${r.fehlt.length?'disabled':''}>Rechnung jetzt erstellen</button><button class="btn" onclick="closeInv()">Abbrechen</button>`,
+    r.fehlt.length?'Es fehlt noch: '+r.fehlt.join(', '):r.vorhanden?'Für diesen Monat gibt es schon '+r.vorhanden+'.':'Vorschau – so wird die Rechnung aussehen. Nach dem Erstellen ist sie unveränderlich.');
+}
+async function erstellen(){if(!vorschau)return;document.getElementById('mkBtn').disabled=true;
+  const r=await api('POST','/verwaltung/rechnungen',vorschau.body);
+  if(!r.ok){closeInv();flash=['warn',r.fehler];await laden();renderInv();return}
+  delete ekEingabe[vorschau.body.optiker_id];vorschau=null;flash=['ok','Rechnung '+r.nummer+' erstellt.'];await laden();renderInv();openInv(r.id)}
+async function stornieren(id){if(invArm!==id){invArm=id;renderInv(true);return}invArm=null;
+  const r=await aendern('POST',`/verwaltung/rechnungen/${id}/storno`,{},null);if(r)flash=['ok',`Rechnung ${r.original} storniert – Stornorechnung ${r.nummer} erstellt. Für den Monat kann jetzt eine neue Rechnung erstellt werden.`];renderInv()}
+async function setBezahlt(id,d){const r=await aendern('PATCH',`/verwaltung/rechnungen/${id}`,{bezahlt:d||null},null);renderInv()}
+function invHTML(v,entwurf){
+  const F=v.inhalt.von, T=v.inhalt.an, g=k=>F[k]||'', sepa=v.inhalt.zahlung==='sepa', st=v.art==='storno';
+  return `<div class="paper"><div class="p-top"><div>${LOGO_SVG}</div><div class="p-from"><b style="color:#172235">${esc(g('name'))}</b>${g('suffix')?' ('+esc(g('suffix'))+')':''}<br>${esc(g('street'))}<br>${esc(g('city'))}${g('country')?', '+esc(g('country')):''}<br>${[g('email'),g('web')].filter(Boolean).map(esc).join(' · ')}<br>UID: ${esc(g('uid'))||'<span class="ph">fehlt</span>'}</div></div>
+  <div class="p-addr"><div><div style="font-size:12px;color:#566273">${st?'Stornorechnung an':'Rechnung an'}</div><b>${esc(T.name)}</b>${T.ansprechpartner?'<br>'+esc(T.ansprechpartner):''}<br>${esc(T.strasse)||'<span class="ph">Straße fehlt</span>'}<br>${esc(T.ort)||'<span class="ph">PLZ Ort fehlt</span>'}${T.uid?'<br>UID: '+esc(T.uid):''}</div>
+    <table class="p-meta"><tr><td>${st?'Storno-Nummer':'Rechnungsnummer'}</td><td><b>${esc(v.nummer)}</b></td></tr>${st?`<tr><td>Zu Rechnung</td><td>${esc(v.inhalt.storno.nummer)} vom ${fmtD(v.inhalt.storno.datum)}</td></tr>`:''}<tr><td>${st?'Datum':'Rechnungsdatum'}</td><td>${fmtD(v.datum)}</td></tr><tr><td>Leistungszeitraum</td><td>${esc(v.inhalt.zeitraumText)}</td></tr>${st?'':`<tr><td>${sepa?'Einzug am':'Fällig am'}</td><td>${fmtD(v.faellig)}</td></tr><tr><td>Zahlungsart</td><td>${sepa?'SEPA-Lastschrift':'Überweisung'}</td></tr>`}</table></div>
+  <h1 style="margin-top:34px">${st?'Stornorechnung':'Rechnung'}</h1>${entwurf?'<div class="storno">VORSCHAU</div>':v.storniert?'<div class="storno">STORNIERT</div>':v.bezahlt?`<div class="storno paidst">BEZAHLT am ${fmtD(v.bezahlt)}</div>`:''}
+  <table class="p-lines"><thead><tr><th>Leistung</th><th class="num">Menge</th><th class="num">Einzelpreis</th><th class="num">Betrag</th></tr></thead><tbody>
+    ${v.inhalt.positionen.map(l=>`<tr><td>${esc(l.text)}<div style="font-size:12.5px;color:#566273">${esc(l.unter)}</div></td><td class="num">${nf(l.menge)}</td><td class="num">${eur4(l.einzel)}</td><td class="num">${eur2(l.summe)}</td></tr>`).join('')}</tbody></table>
+  <table class="p-sum"><tr><td>Summe netto</td><td class="num">${eur2(v.netto)}</td></tr><tr><td>zzgl. 20 % USt.</td><td class="num">${eur2(v.ust)}</td></tr><tr class="tot"><td>${st?'Gutschrift gesamt':'Gesamtbetrag'}</td><td class="num">${eur2(v.brutto)}</td></tr></table>
+  <div class="p-foot">${st?`Diese Stornorechnung hebt die Rechnung ${esc(v.inhalt.storno.nummer)} vollständig auf.${sepa?'':' Bereits bezahlte Beträge überweisen wir zurück.'}`:sepa?`Der Betrag wird am ${fmtD(v.faellig)} per SEPA-Lastschrift von Ihrem Konto eingezogen. Bitte sorgen Sie für ausreichende Deckung.`:`Bitte überweisen Sie den Betrag bis ${fmtD(v.faellig)} unter Angabe der Rechnungsnummer ${esc(v.nummer)}.`}<br>${g('bank')?esc(g('bank'))+' · ':''}IBAN: ${esc(g('iban'))||'<span class="ph">fehlt</span>'} · BIC: ${esc(g('bic'))||'<span class="ph">fehlt</span>'}<br>Firmenbuch: ${esc(g('fn'))}${g('court')?', '+esc(g('court')):''}</div></div>`;
+}
+function zeigeDoc(html,knoepfe,hinweis){document.getElementById('invDoc').innerHTML=html;document.getElementById('mbarBtns').innerHTML=knoepfe;document.getElementById('mHint').textContent=hinweis||'';
+  const m=document.getElementById('modal');m.hidden=false;const b=m.querySelector('.mbar .btn');if(b)b.focus()}
+function openInv(id){const v=D.rechnungen.find(x=>x.id===id);if(!v)return;document.title=v.nummer+' – OptiApp';
+  zeigeDoc(invHTML(v),'<button class="btn" onclick="window.print()">Drucken / als PDF speichern</button><button class="btn" onclick="closeInv()">Schließen</button>','')}
+function closeInv(){document.getElementById('modal').hidden=true;document.title='OptiApp Verwaltung';vorschau=null}
+document.addEventListener('keydown',e=>{const m=document.getElementById('modal');if(e.key==='Escape'&&m&&!m.hidden)closeInv()});
+
+/* ===================== Nachrichten (folgen) ===================== */
 function renderSupport(){document.getElementById('app').innerHTML=`<div class="head"><div class="grow"><h1>Nachrichten</h1><p>Fragen und Support-Anliegen unserer Optiker.</p></div></div>
   <div class="card" style="margin-top:18px"><p class="empty">Der Support-Chat mit den Optikern kommt, sobald das Optiker-Dashboard am Server läuft.</p></div>`}
 
@@ -632,7 +712,7 @@ function renderLeads(keep){
 }
 
 /* ===================== Navigation ===================== */
-function go(v){view=v;newOpt=false;tarifNeu=false;tarifDel=null;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
+function go(v){view=v;invArm=null;newOpt=false;tarifNeu=false;tarifDel=null;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
 function navBadge(){}
 function renderAll(){navCnt();document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view==='rechnungen')renderInv();else if(view==='tarife')renderTarife();else if(view==='firma')renderFirma();else if(view==='kunden')renderKunden();else if(view==='leads')renderLeads();else if(view==='support')renderSupport();else render()}
