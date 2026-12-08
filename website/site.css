@@ -150,3 +150,6 @@ section{scroll-margin-top:90px}
 
 .logo{display:block;width:auto;color:var(--ink)}
 .foot .logo{color:var(--ink)}
+
+/* v1.0: Spam-Schutzfeld im Demo-Formular, für Menschen unsichtbar */
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

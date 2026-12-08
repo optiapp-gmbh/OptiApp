@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v0.9">
+<meta name="version" content="Website v1.0">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -58,7 +58,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <p class="lead">OptiApp ist die Kunden-App mit Ihrem Namen und Logo. Ihre Kunden haben Brillenpass, Termine und den direkten Draht zu Ihrer Filiale immer dabei – und Ihr Team betreut alles in einem Dashboard.</p>
   <div class="cta">
     <a class="btn btn-solid" href="#kontakt">Demo anfragen</a>
-    <a class="btn btn-ghost" href="../" target="_blank" rel="noopener">Kunden-App ausprobieren</a>
   </div>
   <div class="stage" aria-hidden="true">
     <img class="shot-desk" src="img/dashboard.jpg" data-dunkel="img/dashboard.jpg" data-hell="img/dashboard-hell.jpg" alt="" width="1440" height="900">
@@ -131,10 +130,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div><label for="fMail">E-Mail</label><input id="fMail" name="mail" type="email" autocomplete="email" required></div>
         <div><label for="fTel">Telefon (optional)</label><input id="fTel" name="tel" type="tel" autocomplete="tel"></div>
       </div>
+      <div class="hp" aria-hidden="true"><label for="fWeb">Bitte leer lassen</label><input id="fWeb" name="website" tabindex="-1" autocomplete="off"></div>
       <label for="fMsg">Nachricht (optional)</label><textarea id="fMsg" name="msg" rows="3" placeholder="z. B. Anzahl Filialen, verwendetes Kunden&shy;verwaltungs&shy;programm"></textarea>
       <p class="err" id="fErr" role="alert"></p>
       <button class="btn btn-solid" type="submit">Demo anfragen</button>
-      <p class="note">Prototyp: Die Anfrage wird noch nicht versendet.</p>
+      <p class="note">Wir verwenden Ihre Angaben nur, um Ihre Anfrage zu beantworten – mehr dazu im <a href="rechtliches.html#datenschutz">Datenschutz</a>.</p>
     </form>
   </div>
 </section>
@@ -157,13 +157,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </footer>
 <script>
 const f=document.getElementById('demoForm');
-f.addEventListener('submit',e=>{e.preventDefault();
-  const miss=['fName','fShop','fMail'].filter(id=>!document.getElementById(id).value.trim());
-  const mail=document.getElementById('fMail').value.trim(), err=document.getElementById('fErr');
+// Versand an das OptiApp-Backend (gleiche Adresse, Caddy leitet /api/ weiter) – Backend schickt die Anfrage an office@optiapp.at
+const v=id=>document.getElementById(id).value.trim();
+let busy=false;
+f.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
+  const miss=['fName','fShop','fMail'].filter(id=>!v(id));
+  const mail=v('fMail'), err=document.getElementById('fErr'), btn=f.querySelector('button[type=submit]');
+  err.textContent='';
   if(miss.length){err.textContent='Bitte füllen Sie Name, Optikgeschäft und E-Mail aus.';document.getElementById(miss[0]).focus();return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){err.textContent='Bitte prüfen Sie die E-Mail-Adresse.';document.getElementById('fMail').focus();return}
-  f.innerHTML='<div class="done" tabindex="-1"><h3>Danke für Ihre Anfrage</h3><p>Wir melden uns innerhalb von zwei Werktagen bei '+mail.replace(/[<>&"]/g,'')+'.</p><p class="note">Prototyp: Es wurde nichts versendet.</p></div>';
-  f.querySelector('.done').focus();
+  busy=true;btn.disabled=true;btn.textContent='Wird gesendet …';
+  try{
+    const r=await fetch('/api/demo-anfrage',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:v('fName'),geschaeft:v('fShop'),email:mail,telefon:v('fTel'),nachricht:v('fMsg'),website:v('fWeb')})});
+    if(!r.ok)throw new Error(r.status);
+    f.innerHTML='<div class="done" tabindex="-1"><h3>Danke für Ihre Anfrage</h3><p>Wir melden uns innerhalb von zwei Werktagen bei '+mail.replace(/[<>&"]/g,'')+'.</p></div>';
+    f.querySelector('.done').focus();
+  }catch(x){
+    err.innerHTML='Das Senden hat leider nicht geklappt. Bitte versuchen Sie es später noch einmal oder schreiben Sie uns an <a href="mailto:office@optiapp.at">office@optiapp.at</a>.';
+    busy=false;btn.disabled=false;btn.textContent='Demo anfragen';
+  }
 });
 </script>
 <script>/* Runde 5: Bilder passend zu Hell/Dunkel */

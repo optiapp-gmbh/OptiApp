@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v0.9">
+<meta name="version" content="Website v1.0">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -30,8 +30,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   .legal h2{margin-top:56px;font-size:30px}
   .legal h3{margin-top:26px;font-size:19px}
   .legal p,.legal li{max-width:68ch}
-  .ph{background:#FCE9B8;color:#5a4100;padding:0 5px;border-radius:5px}
-  .hint{margin-top:18px;padding:14px 18px;border-left:3px solid var(--amber);background:var(--surface);border-radius:0 10px 10px 0;font-size:16px}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
@@ -52,28 +50,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </header>
 <main class="legal wrap">
   <h1>Impressum & Datenschutz</h1>
-  <p class="hint">Prototyp: Gelb markierte Angaben nach der Firmengründung ausfüllen und die Texte vor der Veröffentlichung rechtlich prüfen lassen.</p>
 
   <h2 id="impressum">Impressum</h2>
   <p>Informationen gemäß § 5 E-Commerce-Gesetz und Offenlegung gemäß § 25 Mediengesetz</p>
   <h3>Medieninhaber und Betreiber</h3>
-  <p><span class="ph">Firmenwortlaut, Rechtsform</span><br><span class="ph">Straße Hausnummer</span>, <span class="ph">PLZ Ort</span>, Österreich<br>E-Mail: office@optiapp.at</p>
+  <p>OptiApp GmbH<br>Herrenstraße 4, 4320 Perg, Österreich<br>E-Mail: <a href="mailto:office@optiapp.at">office@optiapp.at</a></p>
   <h3>Unternehmensdaten</h3>
-  <p>Geschäftsführung: <span class="ph">Name</span><br>UID-Nummer: <span class="ph">ATU…</span><br>Firmenbuchnummer: <span class="ph">FN …</span>, Firmenbuchgericht: <span class="ph">Landesgericht …</span></p>
+  <p>Rechtsform: Gesellschaft mit beschränkter Haftung<br>Geschäftsführer: Julian Karlinger<br>Firmenbuchnummer: FN 693697<br>Firmenbuchgericht: Landesgericht Linz</p>
   <h3>Gewerbe</h3>
-  <p>Unternehmensgegenstand: Entwicklung und Betrieb von Software<br>Gewerbebehörde: <span class="ph">Bezirkshauptmannschaft …</span><br>Mitglied der Wirtschaftskammer Oberösterreich</p>
+  <p>Unternehmensgegenstand: Entwicklung und Betrieb von Software<br>Gewerbebehörde: Bezirkshauptmannschaft Perg<br>Mitglied der Wirtschaftskammer Oberösterreich</p>
   <h3>Grundlegende Richtung</h3>
   <p>Information über die Produkte und Leistungen von OptiApp.</p>
 
   <h2 id="datenschutz">Datenschutz</h2>
   <h3>Verantwortlicher</h3>
-  <p><span class="ph">Firmenwortlaut</span>, <span class="ph">Anschrift</span>, office@optiapp.at</p>
+  <p>OptiApp GmbH, Herrenstraße 4, 4320 Perg, Österreich, <a href="mailto:office@optiapp.at">office@optiapp.at</a></p>
   <h3>Diese Website</h3>
-  <p>Beim Aufruf verarbeitet unser Hosting-Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Seite, um die Website auszuliefern und abzusichern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Schriften werden direkt von unserem Server geladen, es werden keine Inhalte von Drittanbietern eingebunden und keine Cookies zu Werbe- oder Analysezwecken gesetzt.</p>
+  <p>Die Website liegt auf einem Server unseres Hosting-Anbieters Exoscale in Wien. Beim Aufruf werden technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Seite verarbeitet, um die Website auszuliefern und abzusichern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Schriften werden direkt von unserem Server geladen, es werden keine Inhalte von Drittanbietern eingebunden und keine Cookies zu Werbe- oder Analysezwecken gesetzt.</p>
   <h3>Demo-Anfrage und Kontakt</h3>
-  <p>Wenn Sie uns schreiben, verwenden wir Ihre Angaben nur, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO), und löschen sie, wenn daraus keine Zusammenarbeit entsteht, spätestens nach <span class="ph">6 Monaten</span>.</p>
+  <p>Wenn Sie uns über das Formular oder per E-Mail schreiben, verwenden wir Ihre Angaben nur, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO), und löschen sie, wenn daraus keine Zusammenarbeit entsteht, spätestens nach 6 Monaten.</p>
   <h3>Kunden-Login und Dashboard</h3>
-  <p>Für angemeldete Optiker verarbeiten wir die Zugangsdaten und die im Dashboard verwalteten Daten im Auftrag des jeweiligen Optikgeschäfts (Auftragsverarbeitung nach Art. 28 DSGVO). Die Daten liegen auf Servern in der EU bei <span class="ph">Anbieter</span>.</p>
+  <p>Für angemeldete Optiker verarbeiten wir die Zugangsdaten und die im Dashboard verwalteten Daten im Auftrag des jeweiligen Optikgeschäfts (Auftragsverarbeitung nach Art. 28 DSGVO). Die Daten liegen auf Servern unseres Hosting-Anbieters Exoscale in Wien (Österreich).</p>
   <h3>Ihre Rechte</h3>
   <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Beschwerden können Sie an die Österreichische Datenschutzbehörde richten (dsb.gv.at).</p>
 </main>
