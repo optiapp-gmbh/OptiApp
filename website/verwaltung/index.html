@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.2">
+<meta name="version" content="Verwaltung v1.3">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -289,7 +289,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.2 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.3 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -334,10 +334,16 @@ const eur=n=>Number(n||0).toLocaleString('de-AT',{style:'currency',currency:'EUR
 const tarifStd=()=>D.tarife.find(t=>t.standard);
 const tarifVon=o=>o.tarif_id?D.tarife.find(t=>t.id===o.tarif_id):tarifStd();
 const endkunden=o=>o.endkunden||0; // kommt, sobald die Kunden-App am Server läuft
+/* Staffel je Endkunde – gleiche Rechnung wie im Backend (src/verwaltung/staffel.ts) */
+function staffelTeile(t,n){const s=[...(t.staffel||[])].sort((a,b)=>a.ueber-b.ueber);
+  if(t.staffel_art==='gesamt'){const z=[...s].reverse().find(x=>n>x.ueber);return [{von:1,bis:null,menge:n,preis:z?z.preis:t.preis_endkunde,stufe:z?z.ueber:null}]}
+  const g=[{ueber:0,preis:t.preis_endkunde,stufe:null},...s.map(x=>({...x,stufe:x.ueber}))],r=[];
+  g.forEach((x,i)=>{const ende=g[i+1]?g[i+1].ueber:Infinity,m=Math.max(0,Math.min(n,ende)-x.ueber);if(m>0||(n===0&&i===0))r.push({von:x.ueber+1,bis:ende===Infinity?null:ende,menge:m,preis:x.preis,stufe:x.stufe})});return r}
+const ekKosten=(t,n)=>staffelTeile(t,n).reduce((a,x)=>a+Math.round(x.menge*x.preis*100)/100,0);
 function kosten(o){const t=tarifVon(o);if(!t)return null;const eig=o.app_art==='eigene', fil=o.filialen.length, ek=endkunden(o);
-  return {t,fil,ek,eig,monat:fil*t.preis_filiale+ek*t.preis_endkunde+(eig?t.eigene_app_monat:0),einmalig:t.einrichtung+(eig?t.eigene_app_einmalig:0)}}
+  return {t,fil,ek,eig,monat:fil*t.preis_filiale+ekKosten(t,ek)+(eig?t.eigene_app_monat:0),einmalig:t.einrichtung+(eig?t.eigene_app_einmalig:0)}}
 function kostenText(o){const k=kosten(o);if(!k)return 'Noch kein Paket angelegt – unter <a href="#tarife" onclick="go(\'tarife\');return false">Tarife</a> anlegen.';
-  const teile=[`${k.fil} Filiale${k.fil===1?'':'n'} × ${eur(k.t.preis_filiale)}`,`${nf(k.ek)} Endkunden × ${eur(k.t.preis_endkunde)}`];if(k.eig)teile.push(`eigene App ${eur(k.t.eigene_app_monat)}`);
+  const teile=[`${k.fil} Filiale${k.fil===1?'':'n'} × ${eur(k.t.preis_filiale)}`,(k.t.staffel&&k.t.staffel.length?`${nf(k.ek)} Endkunden nach Staffel`:`${nf(k.ek)} Endkunden × ${eur(k.t.preis_endkunde)}`)];if(k.eig)teile.push(`eigene App ${eur(k.t.eigene_app_monat)}`);
   return `<b>${eur(k.monat)} pro Monat</b> <span class="hint">(${teile.join(' + ')})</span>${k.einmalig?` · <b>${eur(k.einmalig)} einmalig</b> <span class="hint">(Einrichtung ${eur(k.t.einrichtung)}${k.eig?' + eigene App '+eur(k.t.eigene_app_einmalig):''})</span>`:''}`}
 function paketOptionen(o){const std=tarifStd();const sel=o?o.tarif_id:null;
   return `<option value="" ${sel==null?'selected':''}>${std?(std.name.toLowerCase()==='standard'?'Standard':'Standard ('+esc(std.name)+')'):'Standard (noch keines angelegt)'}</option>`+D.tarife.filter(t=>!t.standard&&(!t.archiviert||t.id===sel)).map(t=>`<option value="${t.id}" ${sel===t.id?'selected':''}>${esc(t.name)}${t.archiviert?' (archiviert)':''}</option>`).join('')}
@@ -448,7 +454,7 @@ const gueltigeRe=(oid,ym)=>D.rechnungen.find(v=>v.optiker_id===oid&&v.zeitraum==
 const hatErste=oid=>D.rechnungen.some(v=>v.optiker_id===oid&&v.art==='rechnung'&&!v.storniert);
 function warum(o){if(o.status==='setup')return 'In Einrichtung';if(o.erstellt&&ymOf(new Date(o.erstellt))>per)return 'Erst ab '+monatLang(ymOf(new Date(o.erstellt)));if(!tarifVon(o))return 'Kein Paket';return ''}
 function schaetzung(o){const k=kosten(o);if(!k)return null;const ek=ekEingabe[o.id]||0;
-  return k.fil*k.t.preis_filiale+ek*k.t.preis_endkunde+(k.eig?k.t.eigene_app_monat:0)+(hatErste(o.id)?0:k.einmalig)}
+  return k.fil*k.t.preis_filiale+ekKosten(k.t,ek)+(k.eig?k.t.eigene_app_monat:0)+(hatErste(o.id)?0:k.einmalig)}
 function statusRe(v){if(v.art==='storno')return `<span class="badge b-mute">Storno zu ${esc(v.inhalt.storno.nummer)}</span>`;if(v.storniert)return '<span class="badge b-mute">Storniert</span>';
   if(v.bezahlt)return `<label class="paidd"><span class="badge b-ok" style="align-self:flex-start">Bezahlt am</span><input class="txt" type="date" id="pd-${v.id}" value="${esc(v.bezahlt)}" min="${esc(v.datum)}" max="${todayISO()}" aria-label="Bezahldatum ${esc(v.nummer)}" onchange="setBezahlt(${v.id},this.value)"></label>`;
   return v.faellig<todayISO()?'<span class="badge b-warn">Überfällig</span>':'<span class="badge b-warn" style="background:var(--mute-bg);color:var(--ink)">Offen</span>'}
@@ -625,7 +631,35 @@ function tarifKarte(t){const n=nutzer(t), summe=n.reduce((a,o)=>a+kosten(o).mona
       ${!t.standard&&!n.length?`<button class="btn sm" onclick="tarifAktion(${t.id},'loeschen')">${tarifDel===t.id?'Wirklich löschen?':'Löschen'}</button>`:''}</div></div>
     <div class="ff3"><div><label for="t-${t.id}-name">Name</label><input class="txt" id="t-${t.id}-name" value="${esc(t.name)}" onchange="setTarif(${t.id},'name',this)"></div>
       ${T_PREISE.map(([k,l])=>`<div><label for="t-${t.id}-${k}">${l} (€)</label><input class="txt" id="t-${t.id}-${k}" inputmode="decimal" placeholder="0,00" value="${geldIn(t[k])}" onchange="setTarif(${t.id},'${k}',this)"></div>`).join('')}
-      <div class="wide3"><label for="t-${t.id}-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="t-${t.id}-beschreibung" rows="2" placeholder="z. B. was im Paket enthalten ist" onchange="setTarif(${t.id},'beschreibung',this)">${esc(t.beschreibung)}</textarea></div></div></div>`}
+      <div class="wide3"><label for="t-${t.id}-beschreibung">Beschreibung / Notiz</label><textarea class="txt" id="t-${t.id}-beschreibung" rows="2" placeholder="z. B. was im Paket enthalten ist" onchange="setTarif(${t.id},'beschreibung',this)">${esc(t.beschreibung)}</textarea></div></div>
+    ${staffelHTML(t)}</div>`}
+/* ---- Staffel je Endkunde: beliebig viele Zeilen „über X Endkunden → Preis“ ---- */
+let staffelEntwurf={};
+const STAFFEL_ART={stufen:'Stufenweise – nur die Endkunden über der Grenze kosten weniger',gesamt:'Alle zum günstigeren Preis – sobald die Grenze überschritten ist'};
+function staffelBeispiel(t){const s=(t.staffel||[]);if(!s.length)return '';const g=[...s].sort((a,b)=>a.ueber-b.ueber),n=Math.round(g[g.length-1].ueber*1.5)||1;
+  const teile=staffelTeile(t,n);return `Beispiel mit ${nf(n)} Endkunden: ${teile.map(x=>`${nf(x.menge)} × ${eur(x.preis)}`).join(' + ')} = <b>${eur(ekKosten(t,n))}</b> pro Monat`}
+function staffelHTML(t){const z=staffelEntwurf[t.id]||(t.staffel||[]).map(x=>({ueber:String(x.ueber),preis:geldIn(x.preis)}));
+  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h2 style="font-size:16px">Staffel je Endkunde</h2>
+    <div class="sub">Bis zur ersten Grenze gilt der Preis „je Endkunde / Monat“ von oben (${eur(t.preis_endkunde)}).</div>
+    <div class="ff3"><div class="wide2"><label for="t-${t.id}-staffel_art">Berechnung</label><select class="txt" id="t-${t.id}-staffel_art" onchange="setStaffelArt(${t.id},this.value)">${Object.entries(STAFFEL_ART).map(([v,l])=>`<option value="${v}" ${t.staffel_art===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+    ${z.map((r,i)=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>über</span><input class="txt" style="width:130px" id="st-${t.id}-${i}-u" inputmode="numeric" aria-label="Grenze Zeile ${i+1}" placeholder="z. B. 1000" value="${esc(r.ueber)}" onchange="staffelFeld(${t.id},${i},'ueber',this.value)"><span>Endkunden:</span>
+      <input class="txt" style="width:130px" id="st-${t.id}-${i}-p" inputmode="decimal" aria-label="Preis Zeile ${i+1}" placeholder="0,10" value="${esc(r.preis)}" onchange="staffelFeld(${t.id},${i},'preis',this.value)"><span>€ je Endkunde / Monat</span>
+      <button class="btn sm" type="button" onclick="staffelWeg(${t.id},${i})">Entfernen</button></div>`).join('')}
+    <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm" type="button" onclick="staffelNeu(${t.id})">+ Staffel-Zeile</button></div>
+    <p class="hint" id="st-${t.id}-msg" style="margin:8px 0 0">${staffelEntwurf[t.id]?'<span style="color:var(--warn);font-weight:700">Noch nicht gespeichert – bitte Grenze und Preis ausfüllen.</span>':staffelBeispiel(t)}</p></div>`}
+const staffelZeilen=id=>staffelEntwurf[id]||(tarif(id).staffel||[]).map(x=>({ueber:String(x.ueber),preis:geldIn(x.preis)}));
+function staffelNeu(id){const z=staffelZeilen(id).slice();z.push({ueber:'',preis:''});staffelEntwurf[id]=z;renderTarife();const el=document.getElementById(`st-${id}-${z.length-1}-u`);if(el)el.focus()}
+function staffelFeld(id,i,k,v){const z=staffelZeilen(id).map(r=>({...r}));z[i][k]=v.trim();staffelEntwurf[id]=z;staffelSpeichern(id)}
+function staffelWeg(id,i){const z=staffelZeilen(id).slice();z.splice(i,1);staffelEntwurf[id]=z;staffelSpeichern(id)}
+async function staffelSpeichern(id){const z=staffelEntwurf[id];
+  if(z.some(r=>r.ueber===''||r.preis==='')){renderTarife(true);return} // erst speichern, wenn alles ausgefüllt ist
+  const s=[];for(const r of z){const u=Number(String(r.ueber).replace(/[.\s]/g,'')),p=geld(r.preis);
+    if(!Number.isInteger(u)||u<1){flash=['warn','Grenze bitte als ganze Zahl über 0 eingeben, z. B. 1000.'];renderTarife();return}
+    if(isNaN(p)){flash=['warn','Bitte einen gültigen Preis eingeben, z. B. 0,10.'];renderTarife();return}s.push({ueber:u,preis:p})}
+  const r=await api('PATCH',`/verwaltung/tarife/${id}`,{staffel:s});
+  if(!r.ok){flash=['warn',r.fehler];renderTarife();return}
+  delete staffelEntwurf[id];flash=null;await laden();renderTarife(true);flashSaved()}
+async function setStaffelArt(id,v){const r=await api('PATCH',`/verwaltung/tarife/${id}`,{staffel_art:v});if(!r.ok){flash=['warn',r.fehler];await laden();renderTarife();return}tarif(id).staffel_art=v;flashSaved();renderTarife(true)}
 function renderTarife(keep){
   const fid=keep&&document.activeElement&&document.activeElement.id, aktiv=D.tarife.filter(t=>!t.archiviert), archiv=D.tarife.filter(t=>t.archiviert);
   document.getElementById('app').innerHTML=`
@@ -641,7 +675,7 @@ function renderTarife(keep){
     <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" onclick="saveTarifNeu()">Paket anlegen</button><button class="btn" onclick="tarifNeu=false;renderTarife()">Abbrechen</button></div></div>`:''}
   ${aktiv.length?aktiv.map(tarifKarte).join(''):tarifNeu?'':'<div class="card" style="margin-top:18px"><p class="empty">Noch keine Pakete. Leg das erste mit „+ Neues Paket“ an – es wird automatisch das Standardpaket.</p></div>'}
   ${archiv.length?`<p class="note" style="margin-top:18px"><a href="#" onclick="tarifArchivOffen=!tarifArchivOffen;renderTarife();return false">${tarifArchivOffen?'Archivierte Pakete ausblenden':'Archivierte Pakete anzeigen ('+archiv.length+')'}</a></p>${tarifArchivOffen?archiv.map(tarifKarte).join(''):''}`:''}
-  <p class="note">Kosten pro Monat = Filialen × Preis je Filiale + registrierte Endkunden × Preis je Endkunde (+ Aufpreis bei eigener App). Endkunden zählen erst, wenn die Kunden-App am Server läuft – bis dahin 0. Löschen geht nur bei Paketen ohne Optiker, sonst archivieren.</p>`;
+  <p class="note">Kosten pro Monat = Filialen × Preis je Filiale + registrierte Endkunden × Preis je Endkunde (bzw. nach Staffel) (+ Aufpreis bei eigener App). Endkunden zählen erst, wenn die Kunden-App am Server läuft – bis dahin 0. Löschen geht nur bei Paketen ohne Optiker, sonst archivieren.</p>`;
   if(fid){const el=document.getElementById(fid);if(el)el.focus()}
 }
 
@@ -712,7 +746,7 @@ function renderLeads(keep){
 }
 
 /* ===================== Navigation ===================== */
-function go(v){view=v;invArm=null;newOpt=false;tarifNeu=false;tarifDel=null;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
+function go(v){view=v;staffelEntwurf={};invArm=null;newOpt=false;tarifNeu=false;tarifDel=null;delArm=null;leadEdit=null;leadDel=null;anfArm=null;flash=null;filEdit=null;invite=false;zArm=null;try{history.replaceState(null,'',v==='optiker'?location.pathname:'#'+(v==='support'?'nachrichten':v))}catch(e){}renderAll();window.scrollTo(0,0)}
 function navBadge(){}
 function renderAll(){navCnt();document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(view==='rechnungen')renderInv();else if(view==='tarife')renderTarife();else if(view==='firma')renderFirma();else if(view==='kunden')renderKunden();else if(view==='leads')renderLeads();else if(view==='support')renderSupport();else render()}
