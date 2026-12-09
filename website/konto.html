@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v1.5">
+<meta name="version" content="Website v1.6">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -108,7 +108,7 @@ async function laden(){
   if(r.optiker){$('kOpt').textContent=r.optiker.name;$('kFil').textContent=r.filialen.map(f=>f.name).join(', ')||'–'}
   $('kTfa').textContent=b.zweiFaktor?'eingeschaltet':'aus';
   $('tfaAn').hidden=b.zweiFaktor;
-  $('zurVw').hidden=b.rolle!=='admin';
+  $('zurVw').hidden=false;$('zurVw').href=b.rolle==='admin'?'/verwaltung/':'/dashboard/';$('zurVw').textContent=b.rolle==='admin'?'Zur Verwaltung':'Zum Dashboard';
   $('ab').className=b.rolle==='admin'?'btn btn-line':'btn btn-solid';
   zeige('konto');
 }

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v1.5">
+<meta name="version" content="Website v1.6">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -98,7 +98,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>
 const err=$('lErr');
 // Admins landen in der Verwaltung, alle anderen (vorerst) auf „Mein Zugang“
-const ziel=r=>r.benutzer&&r.benutzer.rolle==='admin'?'/verwaltung/':'konto.html';
+const ziel=r=>!r.benutzer?'konto.html':r.benutzer.rolle==='admin'?'/verwaltung/':'/dashboard/';
 const zumKonto=async()=>{const r=await api('/auth/ich');location.replace(r.ok?ziel(r):'konto.html')};
 api('/auth/ich').then(r=>{if(r.ok)location.replace(ziel(r))});
 $('eye').onclick=()=>{const p=$('lPw'),show=p.type==='password';p.type=show?'text':'password';$('eye').textContent=show?'Verbergen':'Anzeigen'};
