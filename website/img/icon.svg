@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>OptiApp App-Icon</title>
-  <rect width="512" height="512" rx="112" fill="#F0643C"/>
-  <circle cx="266.00" cy="244.00" r="150.00" fill="#FFFFFF"/>
-  <path d="M136.10 319.00 Q137.00 361.00 119.00 394.00 Q191.00 397.00 239.95 391.72 Z" fill="#FFFFFF"/>
-  <circle cx="209.00" cy="250.00" r="45.00" fill="none" stroke="#F0643C" stroke-width="18.00" stroke-linecap="round"/>
-  <circle cx="323.00" cy="250.00" r="45.00" fill="none" stroke="#F0643C" stroke-width="18.00" stroke-linecap="round"/>
-  <path d="M254.00 243.25 Q266.00 216.25 278.00 243.25" fill="none" stroke="#F0643C" stroke-width="18.00" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 79 226 226" width="512" height="512">
+  <title>OptiApp</title>
+  <circle cx="158.73" cy="190.15" r="108.73" fill="#F0643C"/>
+  <path d="M64.57 244.52 Q65.22 274.96 52.17 298.88 Q104.37 301.06 139.85 297.23 Z" fill="#F0643C"/>
+  <circle cx="117.41" cy="194.50" r="32.62" fill="none" stroke="#FFFFFF" stroke-width="13.05" stroke-linecap="round"/>
+  <circle cx="200.05" cy="194.50" r="32.62" fill="none" stroke="#FFFFFF" stroke-width="13.05" stroke-linecap="round"/>
+  <path d="M150.03 189.61 Q158.73 170.04 167.43 189.61" fill="none" stroke="#FFFFFF" stroke-width="13.05" stroke-linecap="round"/>
 </svg>
