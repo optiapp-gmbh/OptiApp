@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="Dashboard v1.1">
+<meta name="version" content="Dashboard v1.2">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-dashboard-echt',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -125,6 +125,17 @@ table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:var(--surf
 .tpl{padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);font-size:12.5px;font-weight:600}
 .tpl:hover{border-color:var(--ok);color:var(--ok)}
 .composer .row textarea{resize:none;height:42px}
+/* Dashboard v1.2: Nachrichten & Kunden aus der App */
+.nbd{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.conv .nb{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;align-self:center}
+.conv b{display:block}
+.msg .who{display:block;font-size:11px;font-weight:700;opacity:.8;margin-bottom:2px}
+.msg.sup{background:var(--info);color:#fff}
+.ktab{width:100%;border-collapse:collapse}
+.ktab th{text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+.ktab td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ktab tr.k:hover td{background:var(--surface-2);cursor:pointer}
+@media (max-width:760px){.ktab .opt{display:none}.inbox .thread{min-height:70vh}}
 /* Termine */
 .days{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .day{min-height:200px}
@@ -332,7 +343,7 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
       <div id="footNormal"><a class="btn ghost sm" style="margin-top:10px;width:100%" href="/konto.html" title="Passwort ändern, Zwei-Faktor-Anmeldung">Mein Zugang</a>
       <button class="btn ghost sm" style="margin-top:6px;width:100%" onclick="logout()">Abmelden</button></div>
       <div id="footSupport" hidden><button class="btn accent sm" style="margin-top:10px;width:100%" onclick="supportBeenden()">Support beenden</button></div>
-      <div style="margin-top:10px">Dashboard v1.1</div></div>
+      <div style="margin-top:10px">Dashboard v1.2</div></div>
   </aside>
   <main>
     <div class="top">
@@ -358,7 +369,7 @@ const fmtDate=(iso,opt={day:'2-digit',month:'2-digit',year:'numeric'})=>new Date
 let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 const V=h=>document.getElementById('view').innerHTML=h;
 function modal(title,html){document.getElementById('modalBox').innerHTML=`<div class="mh"><h3>${title}</h3><button class="x" aria-label="Schließen" onclick="closeModal()">×</button></div>${html}`;document.getElementById('modal').classList.add('on')}
-function closeModal(){document.getElementById('modal').classList.remove('on')}
+function closeModal(){kEdit=null;document.getElementById('modal').classList.remove('on')}
 
 async function api(method,pfad,daten){
   try{
@@ -370,7 +381,7 @@ async function api(method,pfad,daten){
 }
 
 /* ======== Zustand ======== */
-let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
+let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], KUNDEN=[], thread=null, NACHR=[], kSuche='', kEdit=null, page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
 const isOwner=()=>ME&&ME.rolle==='inhaber';
 const imSupport=()=>!!(ME&&ME.support);
 const fmtZeit=t=>new Date(t).toLocaleString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -382,6 +393,7 @@ async function laden(){
   if(r.status===403){location.replace('/verwaltung/');return false} // Admins arbeiten in der Verwaltung
   if(!r.ok){V(`<div class="card"><p class="empty">${esc(r.fehler)}</p><button class="btn accent" onclick="start()">Nochmal versuchen</button></div>`);return false}
   ME=r.ich;OPT=r.optiker;FIL=r.filialen;KONTEN=r.konten||[];PROT=r.supportProtokoll||[];
+  await kundenLaden();
   return true;
 }
 async function start(){if(await laden())render()}
@@ -397,8 +409,11 @@ const NAV=[['home','Übersicht','<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5
   ['settings','Einstellungen','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'],
   ['support','Support','<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>']];
 const OWNER_ONLY=['news','stats','settings'];
-function go(p){navToggle(false);page=p;einladenOffen=false;filEdit=null;sperrFrage=null;render();window.scrollTo(0,0)}
+function go(p){navToggle(false);page=p;if(p!=='inbox')thread=null;kEdit=null;einladenOffen=false;filEdit=null;sperrFrage=null;render();window.scrollTo(0,0)}
 
+function navZeichnen(){
+  document.getElementById('navList').innerHTML=NAV.filter(x=>isOwner()||!OWNER_ONLY.includes(x[0])).map(x=>`<button class="nav ${page===x[0]?'on':''}" onclick="go('${x[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>${x[1]}${x[0]==='inbox'&&ungelesen()?`<span class="nbd" aria-label="${ungelesen()} ungelesen">${ungelesen()}</span>`:''}</button>`).join('');
+}
 function render(){
   if(!ME)return;
   if(!isOwner()&&OWNER_ONLY.includes(page))page='home';
@@ -414,8 +429,8 @@ function render(){
   sb.hidden=!imSupport();
   if(imSupport())sb.innerHTML=`<span class="grow"><b>Support-Ansicht</b> – ${esc(ME.support.name)} (OptiApp) im Dashboard von ${esc(OPT.name)} · Änderungen werden protokolliert · bis ${new Date(ME.support.bis).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})} Uhr</span><button class="btn sm" onclick="supportBeenden()">Support beenden</button>`;
   document.getElementById('footNormal').hidden=imSupport();document.getElementById('footSupport').hidden=!imSupport();
-  document.getElementById('navList').innerHTML=NAV.filter(x=>isOwner()||!OWNER_ONLY.includes(x[0])).map(x=>`<button class="nav ${page===x[0]?'on':''}" onclick="go('${x[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>${x[1]}</button>`).join('');
-  const v=({home:vHome,settings:vSettings,support:vSupport})[page];if(v)v();else vFolgt(page);
+  navZeichnen();
+  const v=({home:vHome,settings:vSettings,support:vSupport,inbox:vInbox,customers:vCustomers})[page];if(v)v();else vFolgt(page);
 }
 
 /* ======== Öffnungszeiten: Text ↔ Daten ======== */
@@ -450,7 +465,7 @@ function vHome(){
     <div class="grid kpis">
       <div class="card kpi" onclick="${isOwner()?"setTab='stores';go('settings')":''}"><span>Filialen</span><b>${FIL.length}</b><span>${FIL.map(f=>esc(f.name)).join(', ')}</span></div>
       ${isOwner()?`<div class="card kpi" onclick="setTab='team';go('settings')"><span>Team</span><b>${aktiv}</b><span>${offen?offen+' Einladung'+(offen>1?'en':'')+' offen':'aktive Zugänge'}</span></div>`:''}
-      <div class="card kpi" style="cursor:default"><span>App-Nutzer</span><b>–</b><span>folgt mit der Kunden-App</span></div>
+      <div class="card kpi" onclick="go('customers')"><span>App-Kunden</span><b>${KUNDEN.length}</b><span>${ungelesen()?ungelesen()+' ungelesene Nachricht'+(ungelesen()>1?'en':''):'in der App registriert'}</span></div>
     </div>
     <div class="grid two" style="margin-top:16px">
       ${isOwner()?`<div class="card"><h2>Erste Schritte</h2>${offenS.length?`<p class="muted small">Damit Ihre Kunden in der App die richtigen Daten sehen.</p>`+schritte.map(s=>`<div class="li"><span class="badge ${s[0]?'b-ok':'b-warn'}">${s[0]?'✓ erledigt':'offen'}</span><span class="grow">${s[1]}</span>${s[0]?'':`<button class="btn ghost sm" onclick="${s[2]==='team'?"setTab='team';einladenOffen=true":"setTab='stores';setFilId="+s[2]};go('settings')">Erledigen</button>`}</div>`).join(''):'<p class="empty">Alles erledigt – danke!</p>'}</div>`:''}
@@ -458,6 +473,91 @@ function vHome(){
         <h2 style="margin-top:16px">Nächste Schließtage</h2>${bald.length?bald.map(g=>`<div class="li"><b style="min-width:120px">${fmtDate(g.von,{weekday:'short',day:'2-digit',month:'2-digit'})}${g.bis!==g.von?' – '+fmtDate(g.bis,{day:'2-digit',month:'2-digit'}):''}</b><span class="grow">${esc(g.grund||'geschlossen')}</span>${FIL.length>1?`<span class="badge b-mute">${esc(g.f.name)}</span>`:''}</div>`).join(''):'<p class="empty">Keine eingetragen.</p>'}</div>
     </div>`);
 }
+
+/* ======== Kunden & Nachrichten aus der App (v1.2) ======== */
+/* Mitarbeiter sehen alle App-Kunden des Optikers (Kunden wechseln zwischen Filialen). */
+async function kundenLaden(){const r=await api('GET','/dashboard/kunden');if(r.ok)KUNDEN=r.kunden;return r.ok}
+const ungelesen=()=>KUNDEN.reduce((n,k)=>n+(k.ungelesen||0),0);
+const kunde=id=>KUNDEN.find(k=>k.id===id);
+const kName=k=>k.vorname+' '+k.nachname;
+const zeitKurz=t=>{const d=new Date(t),h=new Date();return d.toDateString()===h.toDateString()?d.toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit'})};
+const tagLabel=t=>{const d=new Date(t),h=new Date(),g=new Date();g.setDate(h.getDate()-1);return d.toDateString()===h.toDateString()?'Heute':d.toDateString()===g.toDateString()?'Gestern':d.toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
+const VORLAGEN=['Ihre Brille ist abholbereit.','Ihre Kontaktlinsen sind da.','Danke für Ihre Nachricht – wir melden uns in Kürze.','Bitte rufen Sie uns kurz an.'];
+
+function convList(){
+  return KUNDEN.length?KUNDEN.map(k=>`<button class="conv ${thread===k.id?'on':''}" onclick="threadOeffnen(${k.id})"><span class="av">${esc(initials(kName(k)))}</span>
+    <span class="grow" style="min-width:0"><b>${esc(kName(k))}</b><span class="pv">${k.vorschau?esc(k.vorschau):'<i>Noch keine Nachrichten</i>'}</span></span>
+    ${k.ungelesen?`<span class="nb">${k.ungelesen}</span>`:k.letzte_nachricht?`<span class="muted small">${zeitKurz(k.letzte_nachricht)}</span>`:''}</button>`).join('')
+    :'<p class="empty" style="padding:18px">Noch keine Kunden in der App.</p>';
+}
+function threadHtml(){
+  const k=kunde(thread);if(!k)return '<p class="empty" style="margin:auto">Wählen Sie links ein Gespräch.</p>';
+  let h='',tag='';
+  for(const m of NACHR){const dl=tagLabel(m.erstellt);if(dl!==tag){h+=`<div class="day-sep">${dl}</div>`;tag=dl}
+    const team=m.von==='team';
+    h+=`<div class="msg ${team?(m.support?'shop sup':'shop'):'me'}">${team?`<span class="who">${esc(m.support?'OptiApp-Support':(m.autor||'Team'))}${m.filiale?' · '+esc(m.filiale):''}</span>`:''}${esc(m.text).replace(/\n/g,'<br>')}<span class="t">${new Date(m.erstellt).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}</span></div>`}
+  return h||'<p class="empty" style="margin:auto">Noch keine Nachrichten – schreiben Sie als Erste/r.</p>';
+}
+function vInbox(){
+  const k=kunde(thread);
+  V(`<div class="card inbox"><div class="conv-list" id="convList" role="list">${convList()}</div>
+    <div class="thread">${k?`<div class="th-head"><span class="cav">${esc(initials(kName(k)))}</span><div class="grow"><b>${esc(kName(k))}</b><div class="muted small">${k.kundennummer?'Kd.-Nr. '+esc(k.kundennummer)+' · ':''}${k.filiale_id?'Stammfiliale '+esc(filName(k.filiale_id)):'keine Stammfiliale'}${k.telefon?' · '+esc(k.telefon):''}</div></div><button class="btn ghost sm" onclick="go('customers');kEdit=${k.id};vCustomers()">Kunde ansehen</button></div>`:''}
+      <div class="msgs" id="msgs">${threadHtml()}</div>
+      ${k?`<div class="composer"><div class="tpls">${VORLAGEN.map((t,i)=>`<button class="tpl" onclick="vorlage(${i})">${esc(t)}</button>`).join('')}</div>
+        <div class="row" style="gap:8px"><textarea class="input grow" id="antwort" maxlength="2000" placeholder="Antwort an ${esc(k.vorname)} …" aria-label="Antwort" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();antworten()}"></textarea><button class="btn accent" id="sendBtn" onclick="antworten()">Senden</button></div>
+        <p class="muted small" style="margin-top:6px">${imSupport()?'Sie schreiben als OptiApp-Support – das wird protokolliert und dem Kunden so angezeigt.':'Der Kunde bekommt eine E-Mail, dass eine neue Nachricht da ist (ohne den Inhalt).'}</p></div>`:''}
+    </div></div>`);
+  const ms=document.getElementById('msgs');ms.scrollTop=ms.scrollHeight;
+}
+async function threadOeffnen(id){thread=id;NACHR=[];vInbox();
+  const r=await api('GET','/dashboard/kunden/'+id+'/nachrichten');if(!r.ok){toast(r.fehler);return}
+  NACHR=r.nachrichten;const k=kunde(id);if(k&&!imSupport())k.ungelesen=0;render();document.getElementById('antwort')?.focus()}
+function vorlage(i){const t=document.getElementById('antwort');t.value=(t.value?t.value+' ':'')+VORLAGEN[i];t.focus()}
+async function antworten(){const t=document.getElementById('antwort'),text=t.value.trim();if(!text)return;
+  const b=document.getElementById('sendBtn');b.disabled=true;
+  const r=await api('POST','/dashboard/kunden/'+thread+'/nachrichten',{text});b.disabled=false;
+  if(!r.ok){toast(r.fehler);return}
+  NACHR.push(Object.assign({autor:ME.support?null:ME.name,support:!!ME.support,filiale:null},r.nachricht));
+  const k=kunde(thread);if(k){k.vorschau=text;k.letzte_nachricht=r.nachricht.erstellt}
+  t.value='';document.getElementById('msgs').innerHTML=threadHtml();const ms=document.getElementById('msgs');ms.scrollTop=ms.scrollHeight;
+  document.getElementById('convList').innerHTML=convList();
+}
+/* Alle 20 s nachsehen, ob Neues da ist – ohne das Eingabefeld zu überschreiben */
+async function nachsehen(){
+  if(!ME||document.hidden)return;
+  const vorher=ungelesen();if(!(await kundenLaden()))return;
+  if(page==='inbox'){
+    document.getElementById('convList').innerHTML=convList();
+    if(thread){const r=await api('GET','/dashboard/kunden/'+thread+'/nachrichten');
+      if(r.ok&&r.nachrichten.length!==NACHR.length){NACHR=r.nachrichten;const ms=document.getElementById('msgs');ms.innerHTML=threadHtml();ms.scrollTop=ms.scrollHeight}
+      const k=kunde(thread);if(k&&!imSupport())k.ungelesen=0;document.getElementById('convList').innerHTML=convList()}
+  }
+  if(ungelesen()!==vorher)navZeichnen();
+}
+setInterval(nachsehen,20000);
+
+function vCustomers(){
+  const q=kSuche.trim().toLowerCase();
+  const liste=KUNDEN.filter(k=>!q||(kName(k)+' '+k.email+' '+k.kundennummer+' '+k.telefon).toLowerCase().includes(q)).sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de'));
+  const k=kEdit&&kunde(kEdit);
+  V(`<div class="card"><div class="row" style="gap:12px;flex-wrap:wrap"><h2 class="grow" style="margin:0">App-Kunden <span class="badge b-mute">${KUNDEN.length}</span></h2>
+      <input class="input" style="max-width:280px" type="search" id="kQ" placeholder="Name, E-Mail, Kundennummer" value="${esc(kSuche)}" oninput="kSuche=this.value;vCustomers();const e=document.getElementById('kQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)" aria-label="Kunden suchen"></div>
+    <p class="muted small" style="margin-top:6px">Kunden, die sich in der App bei ${esc(OPT.name)} registriert und ihre E-Mail-Adresse bestätigt haben. Tragen Sie die Kundennummer aus Ihrer Kartei ein, damit Sie den Kunden sicher zuordnen können.</p>
+    ${liste.length?`<table class="ktab" style="margin-top:10px"><tr><th>Name</th><th class="opt">Kd.-Nr.</th><th class="opt">Stammfiliale</th><th class="opt">Seit</th><th></th></tr>
+      ${liste.map(x=>`<tr class="k" onclick="kEdit=${x.id};vCustomers()"><td><b>${esc(kName(x))}</b><div class="muted small">${esc(x.email)}</div></td><td class="opt">${x.kundennummer?esc(x.kundennummer):'<span class="badge b-warn">fehlt</span>'}</td><td class="opt">${x.filiale_id?esc(filName(x.filiale_id)):'–'}</td><td class="opt">${new Date(x.erstellt).toLocaleDateString('de-AT')}</td><td>${x.ungelesen?`<span class="badge b-acc">${x.ungelesen} neu</span>`:''}</td></tr>`).join('')}</table>`
+      :`<p class="empty">${KUNDEN.length?'Keine Treffer.':'Noch keine Kunden in der App. Sobald sich Kunden unter optiapp.at/app/ bei Ihnen registrieren, erscheinen sie hier.'}</p>`}</div>`);
+  if(k)modal(esc(kName(k)),`<div class="li"><span class="muted" style="min-width:110px">E-Mail</span><a href="mailto:${esc(k.email)}">${esc(k.email)}</a></div>
+    <div class="li"><span class="muted" style="min-width:110px">Telefon</span><span>${k.telefon?`<a href="tel:${esc(k.telefon.replace(/[^0-9+]/g,''))}">${esc(k.telefon)}</a>`:'–'}</span></div>
+    <div class="li"><span class="muted" style="min-width:110px">In der App seit</span><span>${new Date(k.erstellt).toLocaleDateString('de-AT')}</span></div>
+    <label class="f" for="kNr">Kundennummer (aus Ihrer Kartei)</label><input class="input" id="kNr" maxlength="30" value="${esc(k.kundennummer)}" placeholder="z. B. 10234">
+    <label class="f" for="kFil">Stammfiliale</label><select class="input" id="kFil">${k.filiale_id?'':'<option value="">– keine –</option>'}${FIL.map(f=>`<option value="${f.id}" ${f.id===k.filiale_id?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
+    <p class="muted small" id="kErr" style="color:var(--danger);margin-top:8px" role="alert"></p>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn accent" onclick="kundeSpeichern(${k.id})">Speichern</button><button class="btn ghost" onclick="closeModal();go('inbox');threadOeffnen(${k.id})">Nachricht schreiben</button></div>`);
+}
+async function kundeSpeichern(id){const nr=document.getElementById('kNr').value.trim(),f=document.getElementById('kFil').value;
+  const d={kundennummer:nr};if(f)d.filiale_id=+f;
+  const r=await api('PATCH','/dashboard/kunden/'+id,d);if(!r.ok){document.getElementById('kErr').textContent=r.fehler;return}
+  await kundenLaden();kEdit=null;closeModal();vCustomers();toast('Gespeichert')}
 
 /* ======== Bereiche, die erst mit der Kunden-App Daten haben ======== */
 const FOLGT={

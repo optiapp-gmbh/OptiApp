@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="version" content="App v1.0">
+<script>/* Hell/Dunkel: Einstellung am Gerät, Standard Systemeinstellung */
+(function(){var mq=matchMedia('(prefers-color-scheme: dark)');
+window.gtApply=function(t){window.__gtT=t||'system';var r=(__gtT==='light'||__gtT==='dark')?__gtT:(mq.matches?'dark':'light');
+ document.documentElement.setAttribute('data-gt',r);if(__gtT==='light'||__gtT==='dark')document.documentElement.setAttribute('data-theme',__gtT);else document.documentElement.removeAttribute('data-theme');
+ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',r==='dark'?'#12151B':'#ECEFF3')};
+mq.addEventListener('change',function(){gtApply(window.__gtT)});var t;try{t=localStorage.getItem('optiapp-app-theme')}catch(e){}gtApply(t);})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26262b">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OptiApp">
+<title>OptiApp – Ihr Optiker in der Tasche</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/img/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="/fonts/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f2f0; --surface:#ffffff; --surface-2:#f8f7f5; --ink:#1c1c1f; --muted:#6e6e74;
+  --line:#e4e2de; --brand:#26262b; --brand-2:#4a4a52; --accent:#c4161c; --accent-soft:#fbe5e5;
+  --brand-soft:rgba(38,38,43,.10); --ok:#2f8f6b; --ok-soft:#e1f2ea; --warn:#c9822b; --warn-soft:#fbf0de; --danger:#c2493d;
+  --radius:18px; --shadow:0 1px 2px rgba(20,35,43,.05),0 8px 24px rgba(20,35,43,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121214; --surface:#1c1c20; --surface-2:#232328; --ink:#f0f0f2; --muted:#9a9aa2;
+    --line:#2e2e34; --brand:#e8e8ec; --brand-2:#c8c8d0; --accent:#ef4a50; --accent-soft:#3a1c1e;
+    --brand-soft:rgba(232,232,236,.14); --ok:#5cc79c; --ok-soft:#173329; --warn:#e3a85a; --warn-soft:#352a18; --danger:#e57367;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#121214; --surface:#1c1c20; --surface-2:#232328; --ink:#f0f0f2; --muted:#9a9aa2;
+    --line:#2e2e34; --brand:#e8e8ec; --brand-2:#c8c8d0; --accent:#ef4a50; --accent-soft:#3a1c1e;
+    --brand-soft:rgba(232,232,236,.14); --ok:#5cc79c; --ok-soft:#173329; --warn:#e3a85a; --warn-soft:#352a18; --danger:#e57367;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+
+/* App shell – nur am PC (Maus, ab 600px) als Handy-Rahmen; Handy und Tablet nutzen die volle Breite (v1.15) */
+.app{max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+@media (min-width:600px) and (hover:hover) and (pointer:fine){
+  body{padding:24px 0;background:linear-gradient(135deg,#e6e4e1,#f2e6e4)}
+  .app{height:calc(100vh - 48px);min-height:0;border-radius:36px;overflow:hidden;box-shadow:0 30px 80px rgba(15,61,76,.25);border:8px solid #14232b}
+}
+@media (min-width:600px) and (hover:hover) and (pointer:fine) and (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body{background:#060b0d} }
+@media (min-width:600px) and (hover:hover) and (pointer:fine){ :root[data-theme="dark"] body{background:#060b0d} }
+
+header.top{padding:calc(env(safe-area-inset-top) + 18px) 20px 14px;display:flex;align-items:center;justify-content:space-between}
+/* v1.15 Anpassung an die Geräteauflösung: Tablet = volle Breite wie eine App, Kopfzeile auf schmalen Handys kompakter */
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){
+  .app{max-width:none}
+  nav.bottom,.chatbar,.push,.lg-edge{max-width:none!important}
+  .scrim{max-width:none!important}
+  .sheet{max-width:640px!important}
+  .onb{max-width:none!important;padding-left:max(24px,calc(50% - 280px))!important;padding-right:max(24px,calc(50% - 280px))!important}
+}
+header.top .logo{min-width:0}
+@media (max-width:400px){
+  header.top{padding-left:14px;padding-right:14px;gap:8px}
+  header.top .logo{gap:8px}
+  header.top .falcon{width:36px;height:36px}
+  .wm-top{font-size:10px;letter-spacing:.14em;padding:3px 1px 3px 5px}
+  .wm-sub{font-size:7.5px;letter-spacing:.02em}
+  header.top .row{gap:5px!important}
+  .store-pill{padding:7px 10px;gap:4px}
+  .store-pill svg{display:none}
+}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{min-width:0;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
+@media (max-width:340px){header.top .wordmark{display:none}}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:34px;height:34px;border-radius:50%;background:var(--brand);display:grid;place-items:center}
+.logo-mark svg{width:20px;height:20px;stroke:var(--bg)}
+.logo-text{font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:.2px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:var(--shadow);position:relative}
+.icon-btn svg{width:20px;height:20px}
+.dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
+
+main{flex:1;overflow-y:auto;padding:4px 20px 110px}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:30px;line-height:1.1;margin:6px 0 4px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:26px 0 10px}
+h3{font-size:17px;font-weight:600}
+.sub{color:var(--muted)}
+
+.card{background:var(--surface);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card + .card{margin-top:12px}
+
+/* Hero */
+.hero{background:#26262b;color:#fff;border-radius:24px;padding:20px;position:relative;overflow:hidden;margin-top:14px}
+.hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero{background:#2a2a30}}
+:root[data-theme="dark"] .hero{background:#2a2a30}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;border:22px solid rgba(255,255,255,.07)}
+.hero .label{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
+.hero .big{font-family:'DM Serif Display',serif;font-size:24px;margin:4px 0 2px}
+.hero .meta{opacity:.85;font-size:14px}
+.hero .btn-light{margin-top:14px;background:rgba(255,255,255,.15);color:#fff;padding:9px 14px;border-radius:12px;font-weight:600;font-size:14px}
+
+/* Quick actions */
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qa{background:var(--surface);border-radius:var(--radius);padding:16px 10px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:13px;font-weight:600}
+.qa .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.qa .ic svg{width:22px;height:22px}
+.ic-a{background:var(--accent-soft);color:var(--accent)}
+.ic-b{background:var(--ok-soft);color:var(--ok)}
+.ic-c{background:var(--brand-soft);color:var(--brand)}
+
+.row{display:flex;align-items:center;gap:12px}
+.row .grow,.list-item .grow{flex:1;min-width:0}
+.list-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:none;padding-bottom:0}
+.list-item:first-child{padding-top:0}
+.chev{color:var(--muted)}
+
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.info{background:var(--brand-soft);color:var(--brand)}
+
+/* Segmented */
+.seg{display:flex;background:var(--surface);border-radius:14px;padding:4px;box-shadow:var(--shadow);margin-top:14px}
+.seg button{flex:1;padding:10px;border-radius:10px;font-weight:600;color:var(--muted);font-size:14px}
+.seg button.on{background:var(--brand);color:var(--bg)}
+
+/* Rezepttabelle */
+.rx{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+.rx th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:center;padding:6px 2px}
+.rx td{text-align:center;padding:10px 2px;font-weight:600;border-top:1px solid var(--line)}
+.rx td:first-child,.rx th:first-child{text-align:left}
+.eye{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--surface-2);font-size:12px;font-weight:700}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:14px}
+.kv div span{display:block;font-size:12px;color:var(--muted)}
+.kv div b{font-weight:600}
+
+.progress{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:99px}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;font-weight:600;background:var(--brand);color:var(--bg)}
+.btn.ghost{background:var(--surface-2);color:var(--ink)}
+.btn.accent{background:var(--accent);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+
+/* Formulare */
+label.f{display:block;font-size:13px;font-weight:600;margin:16px 0 6px}
+.input,select.input,textarea.input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);outline:none}
+.input:focus{border-color:var(--brand-2)}
+textarea.input{min-height:90px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-size:14px;font-weight:500}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.toggle{width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;flex-shrink:0;transition:.2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--ok)}
+.toggle.on::after{left:21px}
+.upload{border:2px dashed var(--line);border-radius:14px;padding:20px;text-align:center;color:var(--muted);display:block;cursor:pointer}
+.thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.thumbs .th{position:relative;display:inline-block}.thumbs .th button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:22px;padding:0;cursor:pointer}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:38px;height:38px;border-radius:12px;background:var(--surface-2);font-size:20px;font-weight:600}
+.stepper b{min-width:24px;text-align:center;font-size:18px}
+
+/* Kalender */
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 58px;padding:10px 0;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);text-align:center}
+.day small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase}
+.day b{font-size:18px}
+.day.on{background:var(--brand);border-color:var(--brand);color:var(--bg)}
+.day.on small{color:var(--bg);opacity:.8}
+.day:disabled{opacity:.35}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{padding:10px 0;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-weight:600;font-size:14px}
+.slot.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.slot:disabled{opacity:.3;text-decoration:line-through}
+
+/* Startseite – aufgeräumt */
+.greet{font-size:24px;margin:2px 0 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{background:var(--surface);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:10px;min-height:128px}
+.tile .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+.tile .ic svg{width:22px;height:22px}
+.tile b{font-size:15px;line-height:1.2}
+.tile .muted-s{margin-top:-6px}
+.tile .muted-s.warn{color:var(--warn);font-weight:600}
+.actions .list-item{width:100%;text-align:left}
+.actions .aic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.actions .aic svg{width:19px;height:19px}
+/* Treuepass */
+.stamps{display:flex;gap:8px;margin:14px 0 4px}
+.stamp{flex:1;aspect-ratio:1;max-width:52px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;color:transparent}
+.stamp.on{border:none;background:var(--accent);color:#fff}
+.stamp svg{width:55%;height:55%}
+.stamps.mini{gap:5px;margin:0}
+.stamps.mini .stamp{max-width:14px;border-width:1.5px}
+.voucher{margin-top:14px;padding:14px;border-radius:14px;background:var(--accent-soft);border:1.5px dashed var(--accent)}
+.voucher code{font-family:ui-monospace,monospace;font-size:20px;font-weight:700;letter-spacing:.12em;color:var(--accent)}
+.head-avatar{width:40px;height:40px;flex-shrink:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;box-shadow:var(--shadow)}
+
+/* Logo Falkner */
+.logo{gap:9px}
+.falcon{width:46px;height:46px;display:grid;place-items:center;flex-shrink:0}
+.falcon img{width:100%;height:100%;object-fit:contain}
+.falcon.nofalcon img{display:none}
+.falcon.nofalcon::after{content:"";width:60%;height:60%;border-radius:50%;background:var(--accent)}
+.wordmark{display:flex;flex-direction:column;gap:3px;line-height:1}
+.wm-top{background:#1d1d1b;color:#fff;font-family:'Montserrat',sans-serif;font-weight:600;font-size:13px;letter-spacing:.3em;padding:4px 3px 4px 8px;text-align:center}
+.wm-sub{color:#c4161c;font-family:'Titillium Web',sans-serif;font-weight:600;font-size:10.5px;letter-spacing:.07em;white-space:nowrap}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wm-top{background:#000;box-shadow:0 0 0 1px #3a3a40}:root:not([data-theme="light"]) .wm-sub{color:#ef4a50}}
+:root[data-theme="dark"] .wm-top{background:#000;box-shadow:0 0 0 1px #3a3a40}:root[data-theme="dark"] .wm-sub{color:#ef4a50}
+/* Push-Simulation */
+.push{position:absolute;left:12px;right:12px;top:10px;z-index:40;background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;transform:translateY(-140%);transition:transform .4s cubic-bezier(.2,.8,.2,1);text-align:left;width:auto}
+.push.on{transform:none}
+.push .falcon{width:40px;height:40px;border-radius:10px;background:var(--surface-2)}.push .falcon img{width:80%;height:80%}
+.push small{color:var(--muted);font-size:12px}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.push{position:fixed;max-width:416px;margin:0 auto}}
+.notice{display:flex;gap:12px;align-items:center;text-align:left;width:100%;margin-top:14px;padding:14px 16px;border-radius:var(--radius);background:var(--warn-soft);color:var(--ink)}
+.notice .big-star{font-size:24px}
+/* Sterne */
+.stars{display:flex;gap:6px;justify-content:center;margin:10px 0 4px}
+.stars button{font-size:38px;line-height:1;color:var(--line);padding:2px}
+.stars button.on{color:#f0a71f}
+.stars-s{color:#f0a71f;letter-spacing:1px}
+/* Zusammenfassung */
+.sum{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;font-size:14px;margin-top:6px}
+.sum span{color:var(--muted)}
+.sum b{font-weight:600;word-break:break-word}
+.kasko-box{padding:14px;border-radius:14px;background:var(--ok-soft);margin-top:4px}
+.kasko-box.off{background:var(--warn-soft)}
+.btn.outline{background:transparent;border:2px solid var(--accent);color:var(--accent);margin-top:10px}
+/* News */
+.news-card{padding:0;overflow:hidden}
+.news-card .nc-body{padding:16px 18px 18px}
+.news-card{cursor:pointer}
+.news-big .tag{font-size:14px}
+.news-big h1{font-size:30px;line-height:1.2;margin:8px 0 14px}
+.news-big p{font-size:20px;line-height:1.65;color:var(--ink)}
+.news-card .nc-band{height:6px;background:var(--accent)}
+.news-card .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.news-card p{color:var(--muted);margin-top:6px;font-size:14px}
+nav.bottom button{position:relative}
+.nav-dot{position:absolute;top:4px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:99px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.num-in{width:72px;text-align:center;font-size:18px;font-weight:700;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+
+/* Darstellung */
+:root.hc{--muted:#3a3a40;--line:#8e8e96}
+:root.hc .card,:root.hc .tile,:root.hc .list-item{border-color:var(--line)}
+:root.hc .card,:root.hc .tile{box-shadow:0 0 0 1.5px var(--line)}
+@media (prefers-color-scheme: dark){:root.hc:not([data-theme="light"]){--muted:#d4d4da;--line:#74747c}}
+:root.hc[data-theme="dark"]{--muted:#d4d4da;--line:#74747c}
+main,.sheet,.chatbar,.onb{zoom:var(--fs,1)}
+.seg2{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:3px}
+.seg2 button{flex:1;padding:9px 6px;border-radius:9px;font-weight:600;color:var(--muted);font-size:14px}
+.seg2 button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* Erinnerung */
+.notice.blue{background:var(--brand-soft)}
+/* Dokumente */
+.paper{background:#fff;color:#1c1c1f;border-radius:12px;padding:20px;box-shadow:0 0 0 1px #e4e2de;font-size:14px}
+.paper h3{font-size:18px}
+.paper table{width:100%;border-collapse:collapse;margin-top:12px}
+.paper td{padding:7px 0;border-bottom:1px solid #eee}
+.paper td:last-child{text-align:right}
+.paper .tot td{font-weight:700;border-bottom:none;border-top:2px solid #1c1c1f}
+.paper .stamp-demo{display:inline-block;margin-top:14px;padding:3px 8px;border:1.5px dashed #c4161c;color:#c4161c;border-radius:6px;font-size:12px;font-weight:700}
+/* Erststart */
+.onb{position:absolute;inset:0;z-index:50;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 24px 30px;display:none}
+.onb.on{display:block}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.onb{position:fixed;max-width:440px;margin:0 auto}}
+.onb .hero-logo{display:flex;flex-direction:column;align-items:center;gap:14px;margin:24px 0 26px;text-align:center}
+.onb .hero-logo img{width:110px;height:110px}
+.onb .steps{display:flex;gap:6px;justify-content:center;margin-bottom:18px}
+.onb .steps i{width:28px;height:4px;border-radius:9px;background:var(--line)}
+.onb .steps i.on{background:var(--accent)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.check .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:14px;margin-top:1px}
+.check.on .box{background:var(--accent);border-color:var(--accent)}
+
+/* Familie */
+.who{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px 0 2px}
+.who::-webkit-scrollbar{display:none}
+.who button{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-weight:600;white-space:nowrap;border:2px solid transparent}
+.who button.on{border-color:var(--accent);color:var(--accent)}
+.wav{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:13px;font-weight:700}
+.who button.on .wav{background:var(--accent);color:#fff}
+
+/* Chat */
+.head-btn{width:40px;height:40px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;position:relative;color:var(--ink)}
+.head-btn svg{width:20px;height:20px}
+.head-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--bg)}
+#v-chat{padding-bottom:70px}
+.chat-head{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.chat-head .falcon{width:42px;height:42px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.chat-head .falcon img{width:78%;height:78%}
+.msgs{display:flex;flex-direction:column;gap:10px}
+.day-sep{align-self:center;font-size:12px;color:var(--muted);background:var(--surface);padding:3px 10px;border-radius:99px;margin:6px 0}
+.msg{max-width:82%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.4;box-shadow:var(--shadow);word-wrap:break-word}
+.msg.shop{align-self:flex-start;background:var(--surface);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.msg .t{display:block;font-size:11px;opacity:.65;margin-top:4px;text-align:right}
+.msg .who{display:block;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px}
+.msg img{display:block;max-width:100%;border-radius:12px;margin-bottom:4px}
+.msg.status{align-self:stretch;max-width:none;background:var(--surface);border-left:4px solid var(--ok);border-radius:14px;display:flex;gap:12px;align-items:flex-start}
+.msg.status .si{font-size:22px;line-height:1}
+.msg.status b{display:block}
+.msg.status .muted-s{margin-top:2px}
+.msg.status .btn{width:auto;padding:8px 12px;margin-top:10px;font-size:14px}
+.typing{align-self:flex-start;background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.quick-replies{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:14px}
+.quick-replies::-webkit-scrollbar{display:none}
+.quick-replies .chip{white-space:nowrap;flex-shrink:0}
+.chatbar{position:absolute;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));padding:8px 12px;background:var(--bg);border-top:1px solid var(--line);display:none;gap:8px;align-items:flex-end;z-index:5}
+.chatbar.on{display:flex}
+.chat-att{position:absolute;left:0;right:0;bottom:100%;padding:10px 12px 6px;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.chat-att img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.chat-att .grow{font-size:13px;color:var(--muted)}
+.chat-att button{width:32px;height:32px;border-radius:50%;background:var(--surface-2);color:var(--ink);font-size:18px;line-height:1;flex-shrink:0}
+.msg.me{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+.msg.me.pressing{transform:scale(.97)}
+.msg img.zoomable{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:80;background:rgba(10,12,16,.92);display:none;align-items:center;justify-content:center;padding:16px}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain;touch-action:pinch-zoom}
+.lightbox button{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:24px;line-height:1}
+.chatbar textarea{flex:1;resize:none;min-height:42px;max-height:110px;padding:10px 14px;border-radius:21px;border:1px solid var(--line);background:var(--surface);outline:none}
+.chatbar .cb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--surface-2);color:var(--ink)}
+.chatbar .cb.send{background:var(--accent);color:#fff}
+.chatbar .cb svg{width:20px;height:20px}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.chatbar{position:fixed;max-width:440px;margin:0 auto}}
+
+/* Filial-Pill */
+.store-pill{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:13px;font-weight:600}
+.store-pill .sdot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.store-pill svg{width:14px;height:14px;color:var(--muted)}
+.store-opt{width:100%;text-align:left;display:flex;gap:12px;align-items:center;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--surface-2);margin-top:10px}
+.store-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center}
+.store-opt.on .radio{border-color:var(--accent)}
+.store-opt.on .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.mapframe{width:calc(100% + 36px);height:170px;border:0;margin:-18px -18px 16px;border-radius:var(--radius) var(--radius) 0 0;display:block;filter:grayscale(.3)}
+.mapconsent{box-sizing:border-box;height:auto;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 22px;text-align:center;background:rgba(127,127,127,.12);border-bottom:1px solid var(--line);filter:none!important}
+.mapconsent p{margin:0;font-size:14px;opacity:.85}
+.mapconsent .btn{width:auto;margin:0;padding:8px 18px}
+.mapconsent .linkbtn{background:none;border:0;color:inherit;opacity:.7;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:2px}
+.open-state{font-size:13px;font-weight:600}
+.open-state.o{color:var(--ok)} .open-state.c{color:var(--danger)}
+.hours small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.right{text-align:right}
+
+/* Bottom nav */
+nav.bottom{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(env(safe-area-inset-bottom) + 8px)}
+nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:600;color:var(--muted)}
+nav.bottom button svg{width:23px;height:23px}
+nav.bottom button.on{color:var(--brand)}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){nav.bottom{position:fixed;max-width:440px;margin:0 auto}}
+
+/* Bottom sheet */
+.scrim{position:absolute;inset:0;background:rgba(10,20,25,.45);opacity:0;pointer-events:none;transition:.25s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--surface);border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:21;display:flex;flex-direction:column}
+.sheet.on{transform:none}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.scrim,.sheet{position:fixed;max-width:440px;margin:0 auto}}
+.sheet-head{padding:12px 20px 8px;display:flex;align-items:center;justify-content:space-between}
+.grip{width:40px;height:5px;border-radius:99px;background:var(--line);margin:8px auto 0}
+.sheet-body{padding:0 20px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
+.success{text-align:center;padding:20px 0 6px}
+.success .big-ic{width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 14px}
+.success .big-ic svg{width:36px;height:36px}
+
+.toast{pointer-events:none;position:absolute;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:500;font-size:14px;opacity:0;transition:.25s;z-index:30;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.toast{position:fixed}}
+
+.map{height:150px;border-radius:14px;margin:-18px -18px 16px;background:
+  linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%),
+  linear-gradient(0deg,transparent 38%,var(--line) 38% 42%,transparent 42%),
+  linear-gradient(30deg,transparent 70%,var(--line) 70% 72%,transparent 72%),
+  var(--surface-2);position:relative;border-radius:var(--radius) var(--radius) 0 0}
+.map .pin{position:absolute;left:50%;top:40%;transform:translate(-50%,-100%);width:34px;height:34px;border-radius:50% 50% 50% 0;background:var(--accent);rotate:-45deg;box-shadow:var(--shadow)}
+.hours{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin-top:6px}
+.hours .today{font-weight:700;color:var(--brand)}
+.avatar{width:58px;height:58px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:'DM Serif Display',serif;font-size:24px}
+.muted-s{font-size:13px;color:var(--muted)}
+.mt{margin-top:12px}
+.input.ro{background:var(--surface-2);color:var(--muted);cursor:default}
+</style>
+<style id="glass">
+/* ===== Glass-Test (Kunden-App) ===== */
+:root:root:root{
+  --bg:#141922; --surface:rgba(255,255,255,.10); --surface-2:rgba(255,255,255,.07); --ink:#F5F6F8; --muted:rgba(236,239,245,.66);
+  --line:rgba(255,255,255,.15); --brand:#FFFFFF; --brand-2:#E3E6EC; --accent:#EF4A50; --accent-soft:rgba(239,74,80,.20);
+  --brand-soft:rgba(255,255,255,.13); --ok:#5FE3AA; --ok-soft:rgba(95,227,170,.17); --warn:#FFC069; --warn-soft:rgba(255,192,105,.17); --danger:#FF7A6E;
+  --radius:22px; --shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.10);
+  --glass:blur(22px) saturate(150%);
+  color-scheme:dark;
+}
+html{background:#141922 url(/bg.jpg) center/cover fixed}
+body,body[style]{background:transparent!important}
+@media (min-width:600px) and (hover:hover) and (pointer:fine){body{background:transparent!important}
+  .app{border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 40px 100px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)!important;border-radius:40px!important}}
+.app{background:rgba(16,20,28,.28)!important}
+@media (min-width:600px) and (hover:hover) and (pointer:fine){.app{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}}
+h1,.logo-text,.hero .big,.avatar{font-family:'DM Sans',system-ui,sans-serif!important;font-weight:700;letter-spacing:-.02em}
+h2{color:rgba(255,255,255,.55)}
+/* Glasflächen */
+.card,.qa,.tile,.seg,.icon-btn,.head-btn,.store-pill,.who button,.msg.shop,.msg.status,.typing,.day-sep,.push,.chat-head .falcon,
+.head-avatar,.notice,.store-opt,.day,.slot,.chip,.seg2,.voucher,.kasko-box{
+  -webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid var(--line)}
+.card,.tile,.qa{transition:transform .2s ease,background .2s ease}
+.tile:hover,.qa:hover{transform:translateY(-4px);background:rgba(255,255,255,.14)}
+.hero{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:var(--shadow)}
+.hero::before{display:none}
+.hero .btn-light{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3)}
+/* Buttons */
+.btn{border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.btn:not(.ghost):not(.accent):not(.outline){background:#fff;color:#141922}
+.btn.ghost{background:rgba(255,255,255,.10);border:1px solid var(--line);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.btn.accent{background:var(--accent)}
+.seg button.on,.day.on,.chip.on{background:#fff;color:#141922;border-color:#fff}
+.seg{border-radius:999px}.seg button{border-radius:999px}
+.input,select.input,textarea.input,.num-in,.chatbar textarea{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink)}
+.input::placeholder,textarea::placeholder{color:rgba(236,239,245,.45)}
+option{background:#1b2029;color:#fff}
+.toggle{background:rgba(255,255,255,.18)}
+/* Kopf, Navigation, Chatleiste */
+header.top{background:transparent}
+nav.bottom{left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;border-radius:26px;
+  background:rgba(18,22,30,.42);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);
+  box-shadow:0 12px 40px rgba(0,0,0,.35);padding:6px!important}
+nav.bottom button{border-radius:20px}
+nav.bottom button.on{background:rgba(255,255,255,.16);color:#fff}
+main{padding-bottom:120px}
+.chatbar{bottom:calc(88px + env(safe-area-inset-bottom))!important;background:rgba(18,22,30,.40);border-top:1px solid var(--line);
+  -webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.chat-att{background:rgba(18,22,30,.6);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.msg.me{background:var(--accent)}
+/* Sheets, Onboarding, Toast */
+.sheet{background:rgba(24,28,38,.72)!important;border:1px solid rgba(255,255,255,.18);border-bottom:0;-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%)}
+.scrim{background:rgba(5,8,12,.35)}
+.onb{background:rgba(14,18,26,.45)!important;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.toast{background:rgba(255,255,255,.92);color:#141922;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.push{background:rgba(30,34,44,.62)!important}
+.map{background:linear-gradient(90deg,transparent 48%,var(--line) 48% 52%,transparent 52%),linear-gradient(0deg,transparent 38%,var(--line) 38% 42%,transparent 42%),rgba(255,255,255,.05)}
+.mapframe{filter:grayscale(.2) brightness(.85)}
+.paper{box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.wm-top{background:rgba(0,0,0,.55)!important;box-shadow:0 0 0 1px rgba(255,255,255,.2)!important}
+.wm-sub{color:#FF8A7E!important}
+.falcon img{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:9px}
+.onb{background:rgba(14,18,26,.9)!important;-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+
+
+/* --- Runde 2: neutrales Glas, Akzente in der Optiker-Farbe --- */
+.tile .ic,.qa .ic{background:rgba(255,255,255,.12)!important;color:var(--accent)!important}
+.head-avatar,.avatar{background:var(--accent)!important;color:#fff!important}
+.chatbar .cb.send{background:var(--accent)}
+/* Tableiste und Chatleiste blickdicht, damit nichts durchscheint */
+nav.bottom{background:#161A22!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.chatbar,.chat-att{background:#161A22!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Popups: Inhalt dahinter verschwimmt */
+.scrim{background:rgba(5,8,12,.30)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.lightbox{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);background:rgba(5,8,12,.6)!important}
+/* Tableiste unten angedockt: kein Inhalt mehr unter oder neben der Leiste */
+nav.bottom{left:0!important;right:0!important;bottom:0!important;border-radius:24px 24px 0 0!important;border-bottom:0!important;
+  padding:8px 6px calc(env(safe-area-inset-bottom) + 8px)!important;box-shadow:0 -10px 30px rgba(0,0,0,.25)!important}
+.chatbar{bottom:calc(66px + env(safe-area-inset-bottom))!important}
+nav.bottom{z-index:12!important}.chatbar{z-index:11!important}header.top{position:relative;z-index:6}
+
+
+/* --- Runde 3: Tableiste als Liquid Glass --- */
+nav.bottom{left:14px!important;right:14px!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;
+  border-radius:999px!important;border:0!important;padding:5px!important;isolation:isolate;overflow:visible;
+  background:rgba(28,32,42,.30)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(190%) brightness(1.08)!important;backdrop-filter:blur(10px) saturate(190%) brightness(1.08)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.38),inset 0 -1px 1px rgba(255,255,255,.12),inset 0 0 18px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.2)!important}
+nav.bottom.lg-refract{-webkit-backdrop-filter:url(#lgRefract) blur(8px) saturate(190%) brightness(1.08)!important;backdrop-filter:url(#lgRefract) blur(8px) saturate(190%) brightness(1.08)!important}
+/* Lichtkante: oben links und unten rechts heller, wie bei echtem Glas */
+nav.bottom::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 35%,rgba(255,255,255,.04) 65%,rgba(255,255,255,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+nav.bottom button{border-radius:999px!important;background:transparent!important;color:rgba(245,246,248,.78)!important;position:relative;z-index:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.35);transition:color .25s,transform .25s}
+nav.bottom button svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+nav.bottom button.on{color:var(--accent)!important}
+nav.bottom button:active{transform:scale(.94)}
+/* Linse unter dem aktiven Tab, gleitet mit Federung zum neuen Tab */
+nav.bottom .lg-lens{position:absolute;top:5px;bottom:5px;left:5px;width:0;border-radius:999px;z-index:0;pointer-events:none;
+  background:rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.18);
+  transition:translate .5s cubic-bezier(.34,1.45,.5,1),width .5s cubic-bezier(.34,1.45,.5,1),transform .25s ease,opacity .2s}
+nav.bottom:has(button:active) .lg-lens{transform:scale(1.06,1.12);background:rgba(255,255,255,.2)}
+/* Weicher Übergang am unteren Rand, damit Text hinter der Leiste ausgeblendet wird */
+.lg-edge{position:absolute;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));z-index:10;pointer-events:none;
+  background:linear-gradient(to top,rgba(10,12,18,.88) 0%,rgba(10,12,18,.7) 40%,rgba(10,12,18,0) 100%);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(to top,#000 45%,transparent);mask-image:linear-gradient(to top,#000 45%,transparent)}
+@media not all and (min-width:600px) and (hover:hover) and (pointer:fine){.lg-edge{position:fixed;max-width:440px;margin:0 auto}}
+.app:has(.chatbar.on) .lg-edge{height:calc(170px + env(safe-area-inset-bottom))}
+/* Chatleiste schwebt über der Tableiste */
+.chatbar{bottom:calc(76px + env(safe-area-inset-bottom))!important;background:transparent!important;border-top:0!important;padding:6px 14px!important}
+.chatbar textarea{background:rgba(28,32,42,.55)!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+.chat-att{background:rgba(28,32,42,.75)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media (prefers-reduced-motion:reduce){nav.bottom .lg-lens{transition:none}}
+/* 26.11.2026: Untertitel unter dem Logo in der Markenfarbe (z. B. Blau bei Muster Optik); Push nach oben wegwischbar */
+/* Optiker-Auswahl über dem Startbildschirm */
+/* 27.11.2026: Schriftzug im App-Kopf passt sich der Bildschirmbreite an und hält Abstand zum Filial-Feld
+   (die ältere Regel für kleine Handys wurde von der Glas-Regel .wm-top{font-size:13px} überschrieben) */
+header.top{gap:10px}
+header.top .logo{min-width:0;flex:0 1 auto}
+header.top .row{flex-shrink:0}
+header.top .wm-top{font-size:clamp(9px,2.9vw,13px);letter-spacing:clamp(.12em,.7vw,.3em);padding:clamp(3px,.9vw,4px) clamp(1px,.7vw,3px) clamp(3px,.9vw,4px) clamp(4px,1.8vw,8px)}
+header.top .wm-sub{font-size:clamp(7px,2.3vw,10.5px);letter-spacing:.05em}
+header.top .falcon{width:clamp(34px,9.5vw,46px);height:clamp(34px,9.5vw,46px)}
+header.top .store-pill #pillName{max-width:clamp(58px,22vw,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:359px){header.top .store-pill #pillName{max-width:54px}}
+.sheet.top{z-index:61}.scrim.top{z-index:60}
+html.brand-sub[data-gt] .wm-sub,html.brand-sub .wm-sub{color:var(--accent)!important}
+.push{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){.push{transition:none!important}}
+
+/* --- Runde 4: Hell/Dunkel, ruhiger Hintergrund, Anmeldung blickdicht --- */
+.app{background:rgba(16,20,28,.18)!important}
+/* Anmeldung (Onboarding) blickdicht */
+.onb,.onb[style]{background:#12151B!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-gt="light"] .onb{background:#ECEFF3!important}
+/* Hell */
+html[data-gt="light"]:root:root:root{--bg:#ECEFF3; --ink:#141922; --muted:rgba(20,25,34,.62); --line:rgba(20,25,34,.11); --surface:rgba(255,255,255,.62); --surface-2:rgba(255,255,255,.5);
+--ok:#1E9566; --ok-soft:rgba(30,149,102,.13); --warn:#B7700F; --warn-soft:rgba(220,150,40,.16); --danger:#D23F3F; color-scheme:light; --brand:#141922; --brand-2:#2A303B; --brand-soft:rgba(20,25,34,.07);
+  --shadow:0 10px 30px rgba(20,25,34,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-gt="light"] .app{background:rgba(255,255,255,.28)!important}
+@media (min-width:600px) and (hover:hover) and (pointer:fine){html[data-gt="light"] .app{border-color:rgba(20,25,34,.12)!important;box-shadow:0 40px 100px rgba(20,25,34,.16),inset 0 1px 0 #fff!important}}
+html[data-gt="light"] h2{color:rgba(20,25,34,.5)}
+html[data-gt="light"] .tile:hover,html[data-gt="light"] .qa:hover{background:rgba(255,255,255,.85)}
+html[data-gt="light"] .hero{background:rgba(255,255,255,.62)!important;border-color:rgba(255,255,255,.95)}
+html[data-gt="light"] .hero{color:#141922}
+html[data-gt="light"] .hero::after{border-color:rgba(20,25,34,.05)}
+html[data-gt="light"] .hero .btn-light{background:rgba(20,25,34,.06);border-color:rgba(20,25,34,.12);color:#141922}
+html[data-gt="light"] .btn{box-shadow:0 6px 18px rgba(20,25,34,.10)}
+html[data-gt="light"] .btn:not(.ghost):not(.accent):not(.outline){background:#141922;color:#fff}
+html[data-gt="light"] .btn.ghost{background:rgba(255,255,255,.65)}
+html[data-gt="light"] .seg button.on,html[data-gt="light"] .day.on,html[data-gt="light"] .chip.on{background:#141922;color:#fff;border-color:#141922}
+html[data-gt="light"] .input,html[data-gt="light"] select.input,html[data-gt="light"] textarea.input,html[data-gt="light"] .num-in{background:rgba(255,255,255,.75)}
+html[data-gt="light"] .input::placeholder,html[data-gt="light"] textarea::placeholder{color:rgba(20,25,34,.42)}
+html[data-gt="light"] option{background:#fff;color:#141922}
+html[data-gt="light"] .toggle{background:rgba(20,25,34,.16)}
+.toggle.on,html[data-gt="light"] .toggle.on{background:var(--ok)}
+html[data-gt="light"] .tile .ic,html[data-gt="light"] .qa .ic{background:rgba(20,25,34,.06)!important}
+html[data-gt="light"] .sheet{background:rgba(255,255,255,.86)!important;border-color:rgba(255,255,255,.95)}
+html[data-gt="light"] .scrim{background:rgba(20,25,34,.18)!important}
+html[data-gt="light"] .toast{background:rgba(20,25,34,.92);color:#fff}
+html[data-gt="light"] .push{background:rgba(255,255,255,.85)!important}
+html[data-gt="light"] .mapframe{filter:none}
+html[data-gt="light"] .paper{box-shadow:0 10px 30px rgba(20,25,34,.12)}
+html[data-gt="light"] .wm-sub{color:#C4161C!important}
+html[data-gt="light"] .falcon img{filter:none}
+/* Tableiste hell */
+html[data-gt="light"] nav.bottom{background:rgba(255,255,255,.42)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.55),inset 0 0 18px rgba(255,255,255,.35),0 10px 30px rgba(20,25,34,.16),0 2px 6px rgba(20,25,34,.08)!important}
+html[data-gt="light"] nav.bottom::before{background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.3) 35%,rgba(20,25,34,.05) 65%,rgba(255,255,255,.8))}
+html[data-gt="light"] nav.bottom button{color:rgba(20,25,34,.72)!important;text-shadow:none}
+html[data-gt="light"] nav.bottom button svg{filter:none}
+html[data-gt="light"] nav.bottom button.on{color:var(--accent)!important}
+html[data-gt="light"] nav.bottom .lg-lens{background:rgba(20,25,34,.07);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(20,25,34,.05),0 3px 10px rgba(20,25,34,.10)}
+html[data-gt="light"] .lg-edge{background:linear-gradient(to top,rgba(236,239,243,.92) 0%,rgba(236,239,243,.72) 40%,rgba(236,239,243,0) 100%)}
+html[data-gt="light"] .chatbar textarea{background:rgba(255,255,255,.75)!important;border-color:rgba(20,25,34,.12)!important}
+html[data-gt="light"] .chat-att{background:rgba(255,255,255,.88)!important}
+/* Hintergrund: ruhig, Farben nur noch ganz schwach */
+html{background:radial-gradient(70% 60% at 90% -5%,rgba(240,110,70,.07),transparent 70%),radial-gradient(60% 60% at 0% 35%,rgba(90,120,190,.06),transparent 70%),#12151B!important;background-attachment:fixed!important}
+html[data-gt="light"]{background:radial-gradient(70% 60% at 90% -5%,rgba(240,110,70,.06),transparent 70%),radial-gradient(60% 60% at 0% 35%,rgba(90,120,190,.06),transparent 70%),#ECEFF3!important;background-attachment:fixed!important}
+body::before{display:none!important}
+html[data-gt="light"] ::-webkit-scrollbar-thumb{background:rgba(20,25,34,.2)}
+
+/* --- Runde 5: Profilbild ohne Rand, Popups blickdicht --- */
+:root{--gs-acc:var(--accent)}
+.head-avatar,.avatar{border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+.sheet{background:rgba(22,26,34,.97)!important}
+html[data-gt="light"] .sheet{background:rgba(250,251,253,.97)!important}
+.scrim{background:rgba(5,8,12,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-gt="light"] .scrim{background:rgba(20,25,34,.35)!important}
+/* 29.11.2026 (v1.23): Abstand unten wächst mit der Tableiste mit (Android-Navigationsleiste, größere Systemschrift),
+   sonst lagen in der APK die letzten Kacheln unter der Leiste. --nav-space = Höhe der Leiste + Abstand zum Rand (Skript unten);
+   ohne Skript: 76px + Safe-Area. Durch --fs geteilt, weil main mit der Schriftgröße gezoomt wird. */
+main{padding-bottom:calc((var(--nav-space,calc(76px + env(safe-area-inset-bottom))) + 44px) / var(--fs,1))}
+</style>
+<style id="motion-css">
+/* ===== Animationen Kunden-App (v1.12, 13.11.2026) – nur translate/scale/opacity, kurz, abschaltbar über "Bewegung reduzieren" ===== */
+@media (prefers-reduced-motion:no-preference){
+@keyframes moIn{from{opacity:0;translate:0 10px}}
+@keyframes moPop{0%{scale:0;opacity:0}70%{scale:1.15;opacity:1}100%{scale:1}}
+@keyframes moGrow{from{scale:0 1}}
+@keyframes moMsg{from{opacity:0;translate:0 12px;scale:.96}}
+.mo-item{animation:moIn .2s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--mo-i,0)*25ms)}
+.view.mo-in .progress i{transform-origin:0 50%;animation:moGrow .6s cubic-bezier(.2,.8,.2,1) .15s backwards}
+.mo-msg{animation:moMsg .25s cubic-bezier(.2,.8,.2,1)}
+.success .big-ic{animation:moPop .4s cubic-bezier(.3,1.4,.5,1) .05s backwards}
+.head-badge,.nav-dot{animation:moPop .35s cubic-bezier(.3,1.4,.5,1)}
+:is(.btn,.tile,.qa,button.list-item,button.hero,.chip){transition:scale .12s ease,transform .2s ease,background .2s ease}
+:is(.btn,.tile,.qa,button.list-item,button.hero,.chip):active{scale:.97}
+}
+</style>
+<style>/* App v1.0: OptiApp-Orange statt Prototyp-Rot, schlichter Schriftzug (Name des Optikers) */
+html:root,html[data-gt],html[data-gt="light"],html[data-gt="dark"]{--accent:#F0643C!important;--accent-soft:rgba(240,100,60,.16)!important}
+.wm-top,header.top .wm-top{background:none!important;box-shadow:none!important;color:var(--ink)!important;font-family:'DM Sans',system-ui,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:-.01em!important;padding:0!important;text-align:left!important}
+.wm-sub,header.top .wm-sub{color:var(--muted)!important;font-family:'DM Sans',system-ui,sans-serif!important;font-size:12.5px!important;font-weight:500!important;letter-spacing:0!important}
+.wordmark{gap:1px}
+</style>
+<style>
+/* App v1.0 (optiapp.at/app/) – Ergänzungen zum Prototyp-Design */
+.olog{width:40px;height:40px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex-shrink:0}
+.olog.big{width:110px;height:110px;background:none;margin:0 auto}
+.olog.big img{width:100%;height:100%}
+.cbadge[hidden]{display:none!important}
+a.list-item{color:inherit}
+.wm-top{font-weight:700}
+.msg .who{display:block;font-size:11px;font-weight:700;opacity:.75;margin-bottom:2px}
+.msg .t{display:block;font-size:11px;opacity:.6;margin-top:3px;text-align:right}
+.msg.shop.sup{border-left:3px solid var(--info,#3b7dd8)}
+.err{color:var(--danger);margin-top:8px;font-size:13.5px;min-height:1em}
+.pwrow{position:relative}.pwrow button{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--muted);padding:6px}
+.linkbtn{color:inherit;text-decoration:underline;font-weight:600}
+.later{opacity:.75}
+.cbadge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;display:inline-grid;place-items:center}
+nav.bottom button{position:relative}
+nav.bottom .cbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:17px;height:17px;font-size:10.5px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top" id="topbar" hidden>
+    <div class="logo" role="button" tabindex="0" style="cursor:pointer;display:flex;gap:10px;align-items:center" onclick="go('home')" aria-label="Zur Startseite">
+      <span class="olog" id="hLogo"></span>
+      <div class="wordmark"><span class="wm-top" id="hName"></span><span class="wm-sub" id="hSub"></span></div>
+    </div>
+    <div class="row" style="gap:7px">
+      <button class="head-btn" aria-label="Nachrichten" onclick="go('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/></svg></button>
+      <button class="head-avatar" id="headAvatar" aria-label="Mein Profil" onclick="go('profile')"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="view active" id="v-home"></section>
+    <section class="view" id="v-chat">
+      <h1 id="chatTitle">Nachrichten</h1><p class="sub" id="chatSub"></p>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+    </section>
+    <section class="view" id="v-store"><h1>Filiale</h1><p class="sub">Kontakt, Öffnungszeiten und Anfahrt.</p><div class="seg" id="storeSeg"></div><div id="storeView"></div></section>
+    <section class="view" id="v-profile"></section>
+  </main>
+
+  <nav class="bottom" id="bnav" hidden>
+    <button class="on" data-view="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Start</button>
+    <button data-view="chat" onclick="go('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/></svg>Nachrichten<span class="cbadge" id="navBadge" hidden></span></button>
+    <button data-view="store" onclick="go('store')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>Filiale</button>
+    <button data-view="profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+  </nav>
+
+  <div class="onb on" id="onb"><p class="sub" style="text-align:center;margin-top:40vh">Wird geladen …</p></div>
+
+  <div class="chatbar" id="chatbar">
+    <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Nachricht schreiben …" aria-label="Nachricht" oninput="this.style.height='auto';this.style.height=Math.min(110,this.scrollHeight)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>
+    <button class="cb send" id="sendBtn" aria-label="Senden" onclick="sendChat()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg></button>
+  </div>
+
+  <div class="scrim" id="scrim" onclick="closeSheet()"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grip"></div>
+    <div class="sheet-head"><h3 id="sheetTitle"></h3><button class="icon-btn" style="box-shadow:none;background:var(--surface-2)" onclick="closeSheet()" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+/* ===================== OptiApp Kunden-App v1.0 – Phase 1 (echte Daten, noch ohne Gesundheitsdaten) ===================== */
+const VERSION='App v1.0';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const DAYN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const pad=n=>String(n).padStart(2,'0');
+const isoTag=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fmtDatum=(iso,o={day:'2-digit',month:'2-digit',year:'numeric'})=>new Date(iso+'T12:00').toLocaleDateString('de-AT',o);
+let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+const $=id=>document.getElementById(id);
+
+async function api(method,pfad,daten){
+  try{
+    const r=await fetch('/api/app'+pfad,{method,credentials:'same-origin',headers:daten!==undefined?{'Content-Type':'application/json'}:{},body:daten!==undefined?JSON.stringify(daten):undefined});
+    let j={};try{j=await r.json()}catch(e){}
+    return Object.assign({},j,{status:r.status,ok:r.ok&&j.ok!==false,fehler:j.fehler||(r.status===429?'Zu viele Versuche – bitte kurz warten.':r.status===400&&j.message?'Bitte prüfen Sie Ihre Eingaben.':r.ok?'':'Das hat nicht geklappt ('+r.status+').')});
+  }catch(e){return {ok:false,status:0,fehler:'Keine Verbindung. Bitte prüfen Sie Ihre Internetverbindung.'}}
+}
+
+/* ======== Darstellung (Hell/Dunkel) – nur Einstellung am Gerät ======== */
+const THEME_KEY='optiapp-app-theme';
+function setTheme(t){try{localStorage.setItem(THEME_KEY,t)}catch(e){}gtApply(t);renderProfile()}
+
+/* ======== Zustand ======== */
+let ICH=null, AKT=null, NACHR=[], view='home', filTab=null;
+const vk=()=>ICH&&ICH.verknuepfungen.find(v=>v.id===AKT);
+const filialenAkt=()=>vk()?vk().filialen:[];
+const stammFiliale=()=>{const v=vk();if(!v)return null;return v.filialen.find(f=>f.id===v.filiale_id)||v.filialen[0]||null};
+const fName=f=>f?(f.anzeigename||f.name):'';
+
+async function laden(){
+  const r=await api('GET','/ich');
+  if(!r.ok){ICH=null;return false}
+  ICH=r;
+  let gem=null;try{gem=+localStorage.getItem('optiapp-app-akt')}catch(e){}
+  if(!ICH.verknuepfungen.some(v=>v.id===AKT))AKT=(ICH.verknuepfungen.find(v=>v.id===gem)||ICH.verknuepfungen[0]||{}).id||null;
+  return true;
+}
+function setAkt(id){AKT=id;try{localStorage.setItem('optiapp-app-akt',id)}catch(e){}NACHR=[];filTab=null;closeSheet();render();if(view==='chat')chatLaden();toast('Optiker: '+vk().optiker)}
+
+/* ======== Öffnungszeiten ======== */
+const zeitTxt=z=>z.map(x=>x[0]+'–'+x[1]+(x[2]?' (nur mit Termin)':'')).join(', ');
+function schliesstag(f,iso){return (f.geschlossen||[]).find(g=>g.von<=iso&&iso<=g.bis)}
+function offenStatus(f){
+  if(!f)return {o:false,t:''};
+  const jetzt=new Date(),iso=isoTag(jetzt),hm=pad(jetzt.getHours())+':'+pad(jetzt.getMinutes());
+  const g=schliesstag(f,iso);if(g)return {o:false,t:'Heute geschlossen'+(g.grund?' – '+g.grund:'')};
+  const z=(f.oeffnungszeiten||[])[(jetzt.getDay()+6)%7]||[];
+  const jetztOffen=z.find(x=>x[0]<=hm&&hm<x[1]);
+  if(jetztOffen)return {o:true,t:'Jetzt geöffnet bis '+jetztOffen[1]+' Uhr'+(jetztOffen[2]?' (nur mit Termin)':'')};
+  const spaeter=z.find(x=>x[0]>hm);if(spaeter)return {o:false,t:'Geschlossen · öffnet heute um '+spaeter[0]+' Uhr'};
+  for(let i=1;i<=14;i++){const d=new Date();d.setDate(d.getDate()+i);if(schliesstag(f,isoTag(d)))continue;const zz=(f.oeffnungszeiten||[])[(d.getDay()+6)%7]||[];
+    if(zz.length)return {o:false,t:'Geschlossen · öffnet '+(i===1?'morgen':DAYN[(d.getDay()+6)%7])+' um '+zz[0][0]+' Uhr'}}
+  return {o:false,t:'Derzeit geschlossen'};
+}
+
+/* ======== Navigation ======== */
+function go(v){
+  view=v;
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  $('chatbar').classList.toggle('on',v==='chat');
+  $('main').scrollTop=0;window.scrollTo(0,0);
+  render();
+  if(v==='chat')chatLaden();
+}
+function render(){
+  if(!ICH)return;
+  const v=vk();
+  $('topbar').hidden=false;$('bnav').hidden=false;$('onb').classList.remove('on');
+  $('hLogo').textContent=v?initials(v.optiker):'';
+  $('hName').textContent=v?v.optiker:'OptiApp';
+  $('hSub').textContent=v?fName(stammFiliale()):'';
+  $('headAvatar').textContent=initials(ICH.kunde.vorname+' '+ICH.kunde.nachname);
+  const u=v?v.ungelesen:0;$('navBadge').hidden=!u;$('navBadge').textContent=u;
+  renderHome();renderStore();renderProfile();renderChatKopf();
+}
+
+/* ======== Start ======== */
+function renderHome(){
+  const v=vk(),h=new Date().getHours(),el=$('v-home');
+  if(!v){el.innerHTML=`<h1 class="greet">Hallo ${esc(ICH.kunde.vorname)}!</h1><div class="card mt"><p>Sie sind derzeit mit keinem Optiker verbunden.</p><button class="btn accent mt" onclick="optikerHinzu()">Optiker hinzufügen</button></div>`;return}
+  const f=stammFiliale(),os=offenStatus(f),mehr=ICH.verknuepfungen.length>1;
+  el.innerHTML=`<h1 class="greet">${h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}, ${esc(ICH.kunde.vorname)}!</h1>
+    ${mehr?`<button class="notice blue" onclick="optikerWahl()"><span class="big-star">🔁</span><div class="grow"><b>${esc(v.optiker)}</b><div class="muted-s">Sie sind bei ${ICH.verknuepfungen.length} Optikern · antippen zum Wechseln</div></div></button>`:''}
+    ${v.ungelesen?`<button class="notice" onclick="go('chat')"><span class="big-star">💬</span><div class="grow"><b>${v.ungelesen} neue Nachricht${v.ungelesen>1?'en':''}</b><div class="muted-s">von ${esc(v.optiker)} · jetzt lesen</div></div></button>`:''}
+    <div class="hero"><div class="label">${esc(fName(f)||v.optiker)}</div><div class="big">${os.o?'Jetzt geöffnet':'Derzeit geschlossen'}</div>
+      <div class="meta">${esc(os.t)}${f&&f.telefon?' · '+esc(f.telefon):''}</div><button class="btn-light" onclick="go('store')">Filiale ansehen</button></div>
+    <h2>Service</h2>
+    <div class="card actions">
+      <button class="list-item" onclick="go('chat')"><span class="aic" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/></svg></span><div class="grow"><b>Nachricht schreiben</b><div class="muted-s">Fragen? Ihr Team von ${esc(v.optiker)} antwortet hier.</div></div><span class="chev">›</span></button>
+      ${f&&f.telefon?`<a class="list-item" style="text-decoration:none" href="tel:${esc(f.telefon.replace(/[^0-9+]/g,''))}"><span class="aic ic-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg></span><div class="grow"><b>Anrufen</b><div class="muted-s">${esc(f.telefon)}</div></div><span class="chev">›</span></a>`:''}
+      <button class="list-item" onclick="go('store')"><span class="aic ic-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div class="grow"><b>Öffnungszeiten &amp; Anfahrt</b><div class="muted-s">${v.filialen.length>1?v.filialen.length+' Filialen':esc(fName(f))}</div></div><span class="chev">›</span></button>
+    </div>
+    <h2>Demnächst in der App</h2>
+    <div class="card later"><p class="muted-s">Brillenpass, Kontaktlinsenpass, Termine online buchen und Bestellungen kommen nach und nach dazu. Ihre Daten bleiben dabei bei Ihrem Optiker – Sie entscheiden, was in der App erscheint.</p></div>`;
+}
+
+/* ======== Filiale ======== */
+function renderStore(){
+  const v=vk();if(!v){$('storeSeg').innerHTML='';$('storeView').innerHTML='';return}
+  const fs=v.filialen;if(!fs.length){$('storeView').innerHTML='<div class="card mt"><p class="sub">Noch keine Filialdaten.</p></div>';return}
+  const f=fs.find(x=>x.id===filTab)||stammFiliale(),td=(new Date().getDay()+6)%7,os=offenStatus(f);
+  $('storeSeg').style.display=fs.length>1?'':'none';
+  $('storeSeg').innerHTML=fs.map(x=>`<button class="${x.id===f.id?'on':''}" onclick="filTab=${x.id};renderStore()">${esc(fName(x))}</button>`).join('');
+  const adr=[f.strasse,[f.plz,f.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const kommend=(f.geschlossen||[]).filter(g=>g.bis>=isoTag(new Date())).sort((a,b)=>a.von.localeCompare(b.von)).slice(0,5);
+  $('storeView').innerHTML=`
+    <div class="card mt" style="padding-top:18px">
+      <h3>${esc(v.optiker)} · ${esc(fName(f))}</h3>
+      ${adr?`<p class="sub">${esc(adr)}</p>`:''}
+      <p class="open-state ${os.o?'o':'c'} mt">${esc(os.t)}</p>
+      ${f.hinweis?`<p class="muted-s mt">${esc(f.hinweis)}</p>`:''}
+      <div class="btn-row">
+        ${f.telefon?`<a class="btn ghost" href="tel:${esc(f.telefon.replace(/[^0-9+]/g,''))}" style="text-decoration:none">Anrufen</a>`:''}
+        ${adr?`<a class="btn ghost" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.optiker+', '+adr)}" target="_blank" rel="noopener" style="text-decoration:none">Route</a>`:''}
+        ${f.email?`<a class="btn ghost" href="mailto:${esc(f.email)}" style="text-decoration:none">E-Mail</a>`:''}
+      </div>
+      ${f.id!==v.filiale_id?`<button class="btn ghost" style="margin-top:10px" onclick="stammSetzen(${f.id})">Als meine Stammfiliale festlegen</button>`:'<p class="muted-s" style="margin-top:12px">✓ Ihre Stammfiliale</p>'}
+    </div>
+    <h2>Öffnungszeiten</h2>
+    <div class="card"><div class="hours">${DAYN.map((d,i)=>{const z=(f.oeffnungszeiten||[])[i]||[];return `<span class="${i===td?'today':''}">${d}</span><span class="${i===td?'today':''}" style="text-align:right">${z.length?esc(zeitTxt(z)):'geschlossen'}</span>`}).join('')}</div>
+      ${kommend.length?`<p class="muted-s" style="margin-top:14px;font-weight:700">Geschlossen</p>${kommend.map(g=>`<p class="muted-s">${fmtDatum(g.von,{weekday:'short',day:'2-digit',month:'2-digit'})}${g.bis!==g.von?' – '+fmtDatum(g.bis,{weekday:'short',day:'2-digit',month:'2-digit'}):''}${g.grund?' · '+esc(g.grund):''}</p>`).join('')}`:''}
+    </div>`;
+}
+async function stammSetzen(id){const r=await api('PATCH','/verknuepfungen/'+AKT,{filiale_id:id});if(!r.ok){toast(r.fehler);return}vk().filiale_id=id;render();toast('Stammfiliale gespeichert')}
+
+/* ======== Nachrichten ======== */
+const tagLabel=t=>{const d=new Date(t),h=new Date(),g=new Date();g.setDate(h.getDate()-1);return d.toDateString()===h.toDateString()?'Heute':d.toDateString()===g.toDateString()?'Gestern':d.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'})};
+function renderChatKopf(){const v=vk(),f=stammFiliale();if(!v)return;
+  $('chatTitle').textContent=v.optiker;
+  const os=offenStatus(f);$('chatSub').textContent=os.o?'Jetzt geöffnet – wir antworten so bald wie möglich.':'Derzeit geschlossen – wir antworten zu den Öffnungszeiten.'}
+function renderChat(){
+  let h='',tag='';
+  for(const m of NACHR){const dl=tagLabel(m.erstellt);if(dl!==tag){h+=`<div class="day-sep">${dl}</div>`;tag=dl}
+    const team=m.von==='team';
+    h+=`<div class="msg ${team?'shop':'me'}">${team?`<span class="who">${m.filiale?'Team '+esc(m.filiale):'Ihr Optiker'}</span>`:''}${esc(m.text).replace(/\n/g,'<br>')}<span class="t">${new Date(m.erstellt).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}</span></div>`}
+  $('msgs').innerHTML=h||`<div class="card"><p class="sub">Noch keine Nachrichten. Schreiben Sie uns – zum Beispiel, ob Ihre Brille schon fertig ist oder wann Sie vorbeikommen können.</p></div>`;
+  requestAnimationFrame(()=>{const m=$('main');m.scrollTop=m.scrollHeight;window.scrollTo(0,document.body.scrollHeight)});
+}
+async function chatLaden(){if(!AKT)return;const r=await api('GET','/verknuepfungen/'+AKT+'/nachrichten');if(r.status===401)return abgemeldet();if(!r.ok){toast(r.fehler);return}
+  NACHR=r.nachrichten;const v=vk();if(v){v.ungelesen=0;$('navBadge').hidden=true}renderChat()}
+async function sendChat(){const t=$('chatInput'),text=t.value.trim();if(!text||!AKT)return;
+  $('sendBtn').disabled=true;const r=await api('POST','/verknuepfungen/'+AKT+'/nachrichten',{text});$('sendBtn').disabled=false;
+  if(!r.ok){if(r.status===401)return abgemeldet();toast(r.fehler);return}
+  NACHR.push(r.nachricht);t.value='';t.style.height='auto';renderChat()}
+/* Alle 20 s: neue Nachrichten holen (nur wenn die App sichtbar ist) */
+setInterval(async()=>{if(!ICH||document.hidden)return;
+  if(view==='chat'){const n=NACHR.length;const r=await api('GET','/verknuepfungen/'+AKT+'/nachrichten');if(r.ok&&r.nachrichten.length!==n){NACHR=r.nachrichten;renderChat()}}
+  else{const r=await api('GET','/ich');if(r.ok){const alt=JSON.stringify(ICH.verknuepfungen.map(v=>v.ungelesen));ICH=r;if(JSON.stringify(r.verknuepfungen.map(v=>v.ungelesen))!==alt)render()}else if(r.status===401)abgemeldet()}
+},20000);
+
+/* ======== Profil ======== */
+function renderProfile(){
+  if(!ICH)return;const k=ICH.kunde;let t='system';try{t=localStorage.getItem(THEME_KEY)||'system'}catch(e){}
+  $('v-profile').innerHTML=`
+    <div class="row" style="margin-top:6px"><div class="avatar">${esc(initials(k.vorname+' '+k.nachname))}</div><div class="grow"><h1 style="font-size:24px;margin:0">${esc(k.vorname+' '+k.nachname)}</h1><p class="sub">${esc(k.email)}</p></div></div>
+    <h2>Persönliche Daten</h2>
+    <div class="card">
+      <label class="f" for="pVor" style="margin-top:0">Vorname</label><input class="input" id="pVor" maxlength="60" value="${esc(k.vorname)}" autocomplete="given-name">
+      <label class="f" for="pNach">Nachname</label><input class="input" id="pNach" maxlength="60" value="${esc(k.nachname)}" autocomplete="family-name">
+      <label class="f" for="pTel">Telefon (optional)</label><input class="input" id="pTel" type="tel" maxlength="40" value="${esc(k.telefon)}" autocomplete="tel">
+      <p class="muted-s" style="margin-top:6px">E-Mail-Adresse: ${esc(k.email)} – zum Ändern bitte an office@optiapp.at schreiben.</p>
+      <p class="err" id="pErr" role="alert"></p>
+      <button class="btn" onclick="profilSpeichern()">Speichern</button>
+    </div>
+    <h2>Meine Optiker</h2>
+    <div class="card">${ICH.verknuepfungen.map(v=>`<div class="list-item"><span class="olog">${esc(initials(v.optiker))}</span><div class="grow"><b>${esc(v.optiker)}</b><div class="muted-s">${esc(fName(v.filialen.find(f=>f.id===v.filiale_id))||'keine Stammfiliale')}${v.id===AKT?' · gerade gewählt':''}</div></div>
+        ${v.id!==AKT?`<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="setAkt(${v.id})">Wählen</button>`:''}<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="optikerEntfernen(${v.id})" aria-label="${esc(v.optiker)} entfernen">Entfernen</button></div>`).join('')}
+      <button class="btn outline mt" onclick="optikerHinzu()">Weiteren Optiker hinzufügen</button>
+      <p class="muted-s" style="margin-top:8px">Jeder Optiker sieht nur seine eigenen Daten – nicht, bei wem Sie sonst noch sind.</p></div>
+    <h2>Darstellung</h2>
+    <div class="card"><div class="seg" style="margin-top:0">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(x=>`<button class="${t===x[0]?'on':''}" onclick="setTheme('${x[0]}')">${x[1]}</button>`).join('')}</div></div>
+    <h2>Datenschutz</h2>
+    <div class="card">
+      <a class="list-item" style="text-decoration:none" href="/rechtliches.html#datenschutz" target="_blank" rel="noopener"><div class="grow">Datenschutzerklärung</div><span class="chev">›</span></a>
+      <a class="list-item" style="text-decoration:none" href="/rechtliches.html#impressum" target="_blank" rel="noopener"><div class="grow">Impressum</div><span class="chev">›</span></a>
+      <button class="list-item" style="width:100%;text-align:left" onclick="exportieren()"><div class="grow">Meine Daten herunterladen</div><span class="chev">›</span></button>
+      <button class="list-item" style="width:100%;text-align:left" onclick="abmelden()"><div class="grow">Abmelden</div><span class="chev">›</span></button>
+      <button class="list-item" style="width:100%;text-align:left;color:var(--danger)" onclick="kontoLoeschenFrage()"><div class="grow">Konto löschen</div></button>
+    </div>
+    <p class="muted-s" style="text-align:center;margin-top:20px">OptiApp · ${VERSION}</p>`;
+}
+async function profilSpeichern(){const vor=$('pVor').value.trim(),nach=$('pNach').value.trim(),tel=$('pTel').value.trim();
+  if(!vor||!nach){$('pErr').textContent='Bitte Vor- und Nachnamen angeben.';return}
+  if(!/^[0-9+()/ .-]*$/.test(tel)){$('pErr').textContent='Die Telefonnummer darf nur Ziffern, +, /, - und Leerzeichen enthalten.';return}
+  const r=await api('PATCH','/ich',{vorname:vor,nachname:nach,telefon:tel});if(!r.ok){$('pErr').textContent=r.fehler;return}
+  Object.assign(ICH.kunde,{vorname:vor,nachname:nach,telefon:tel});render();toast('Gespeichert')}
+function optikerEntfernen(id){const v=ICH.verknuepfungen.find(x=>x.id===id);
+  openSheet(v.optiker+' entfernen?',`<p>Ihre Verbindung zu <b>${esc(v.optiker)}</b> wird gelöscht – auch Ihre Nachrichten mit diesem Optiker. Ihr Konto${ICH.verknuepfungen.length>1?' und Ihre anderen Optiker bleiben':' bleibt'} bestehen.</p>
+    <button class="btn" style="margin-top:16px;background:var(--danger);color:#fff" onclick="optikerEntfernenJa(${id})">Ja, entfernen</button><button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Abbrechen</button>`)}
+async function optikerEntfernenJa(id){const r=await api('DELETE','/verknuepfungen/'+id);if(!r.ok){toast(r.fehler);return}closeSheet();await laden();render();toast('Optiker entfernt')}
+function optikerWahl(){openSheet('Optiker wechseln',ICH.verknuepfungen.map(v=>`<button class="store-opt ${v.id===AKT?'on':''}" onclick="setAkt(${v.id})"><span class="olog">${esc(initials(v.optiker))}</span><div class="grow"><b>${esc(v.optiker)}</b><div class="muted-s">${v.ungelesen?v.ungelesen+' neue Nachricht(en)':esc(fName(v.filialen.find(f=>f.id===v.filiale_id))||'')}</div></div><span class="radio"></span></button>`).join('')+`<button class="btn outline mt" onclick="closeSheet();optikerHinzu()">Weiteren Optiker hinzufügen</button>`)}
+async function exportieren(){
+  const r=await fetch('/api/app/export',{credentials:'same-origin'});if(!r.ok){toast('Das hat nicht geklappt.');return}
+  const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='meine-daten-optiapp.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function abmelden(){await api('POST','/abmelden');ICH=null;location.hash='';onbZeige('start')}
+function abgemeldet(){ICH=null;toast('Bitte melden Sie sich erneut an.');onbZeige('login')}
+function kontoLoeschenFrage(){openSheet('Konto löschen?',`<p>Ihr Konto, Ihre Verbindungen zu allen Optikern und alle Nachrichten werden gelöscht. Sie werden sofort abgemeldet; nach 30 Tagen ist alles endgültig entfernt.</p>
+  <label class="f" for="dPw">Zur Bestätigung Ihr Passwort</label><input class="input" id="dPw" type="password" autocomplete="current-password">
+  <p class="err" id="dErr" role="alert"></p>
+  <button class="btn" style="margin-top:12px;background:var(--danger);color:#fff" onclick="kontoLoeschen()">Konto endgültig löschen</button><button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Abbrechen</button>`)}
+async function kontoLoeschen(){const pw=$('dPw').value;if(!pw){$('dErr').textContent='Bitte Ihr Passwort eingeben.';return}
+  const r=await api('DELETE','/konto',{passwort:pw});if(!r.ok){$('dErr').textContent=r.fehler;return}
+  closeSheet();ICH=null;onbZeige('geloescht')}
+
+/* ======== Sheet ======== */
+function openSheet(titel,html){$('sheetTitle').textContent=titel;$('sheetBody').innerHTML=html;$('sheet').classList.add('on');$('scrim').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ======== Registrieren / Anmelden (Vollbild) ======== */
+/* Ablauf laut Konzept: Optiker wählen → Stammfiliale → Konto anlegen → E-Mail bestätigen. Keine Bestätigung durch den Optiker nötig. */
+const onb={schritt:'start',q:'',liste:null,opt:null,filiale:null,daten:{},hinzu:false,token:null};
+function onbZeige(s){onb.schritt=s;$('topbar').hidden=true;$('bnav').hidden=true;$('chatbar').classList.remove('on');closeSheet();$('onb').classList.add('on');onbRender();$('onb').scrollTop=0}
+function optikerHinzu(){onb.hinzu=true;onb.opt=null;onb.filiale=null;onb.q='';onbZeige('wahl')}
+const zurueck=ziel=>`<button class="btn ghost" style="margin-top:10px" onclick="${ziel}">Zurück</button>`;
+function pwFeld(id,auto){return `<div class="pwrow"><input class="input" id="${id}" type="password" autocomplete="${auto}" style="padding-right:76px"><button type="button" onclick="const i=document.getElementById('${id}');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zeigen':'Verbergen'">Zeigen</button></div>`}
+function onbRender(){
+  const s=onb.schritt;let h='';
+  const kopf=`<div class="hero-logo"><span class="olog big"><img src="/img/icon.svg" alt=""></span><div style="font-size:22px;font-weight:700">OptiApp</div></div>`;
+  if(s==='start')h=kopf+`<h1 style="text-align:center;font-size:28px">Ihr Optiker in der Tasche</h1>
+    <p class="sub" style="text-align:center;margin-top:6px">Öffnungszeiten, Nachrichten an Ihr Team und bald auch Brillenpass und Termine – alles in einer App.</p>
+    <button class="btn accent" style="margin-top:28px" onclick="onb.hinzu=false;onbZeige('wahl')">Registrieren</button>
+    <button class="btn outline" style="margin-top:12px" onclick="onbZeige('login')">Ich habe schon ein Konto</button>`;
+  if(s==='wahl')h=`<h1 style="font-size:26px;margin-top:18px">${onb.hinzu?'Weiteren Optiker hinzufügen':'Bei welchem Optiker sind Sie Kunde?'}</h1>
+    <p class="sub">Wählen Sie Ihren Optiker. ${onb.hinzu?'Sie können in der App jederzeit zwischen Ihren Optikern wechseln.':'Sie können später weitere Optiker hinzufügen.'}</p>
+    <input class="input" id="oQ" type="search" placeholder="Optiker oder Ort suchen" value="${esc(onb.q)}" oninput="onb.q=this.value;onbListe()" aria-label="Optiker oder Ort suchen" style="margin-top:14px">
+    <div id="oList" role="list"><p class="muted-s" style="margin-top:14px">Wird geladen …</p></div>
+    <p class="muted-s" style="margin-top:22px">Ihr Optiker ist nicht dabei? Fragen Sie ihn nach OptiApp – oder schreiben Sie uns an <a class="linkbtn" href="mailto:office@optiapp.at">office@optiapp.at</a>.</p>
+    ${zurueck(onb.hinzu?"onb.hinzu=false;go('profile')":"onbZeige('start')")}`;
+  if(s==='filiale'){const fs=onb.opt.filialen;h=`<h1 style="font-size:26px;margin-top:18px">Ihre Stammfiliale</h1><p class="sub">In welche Filiale von ${esc(onb.opt.name)} gehen Sie meistens? Sie können das später ändern.</p>
+    ${fs.map(f=>`<button class="store-opt ${onb.filiale===f.id?'on':''}" onclick="onb.filiale=${f.id};onbRender()"><div class="grow"><b>${esc(fName(f))}</b><div class="muted-s">${esc([f.strasse,f.ort].filter(Boolean).join(', '))}</div></div><span class="radio"></span></button>`).join('')}
+    <p class="err" id="oErr" role="alert"></p>
+    <button class="btn accent" style="margin-top:14px" onclick="if(!onb.filiale){$('oErr').textContent='Bitte eine Filiale wählen.';return}onbWeiter()">Weiter</button>${zurueck("onbZeige('wahl')")}`}
+  if(s==='zustimmen')h=`<h1 style="font-size:26px;margin-top:18px">${esc(onb.opt.name)} hinzufügen</h1>
+    <p class="sub">Ihr Name, Ihre E-Mail-Adresse, Telefonnummer und Ihre Nachrichten werden an ${esc(onb.opt.name)} weitergegeben, damit das Team Sie in der App betreuen kann.</p>
+    ${einwilligungBox()}<p class="err" id="oErr" role="alert"></p>
+    <button class="btn accent" style="margin-top:14px" onclick="hinzuSenden()">Hinzufügen</button>${zurueck("onbZeige('wahl')")}`;
+  if(s==='konto'){const d=onb.daten;h=`<div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h1 style="font-size:26px">Konto anlegen</h1><p class="sub">bei <b>${esc(onb.opt.name)}</b>${onb.filiale?' · '+esc(fName(onb.opt.filialen.find(f=>f.id===onb.filiale))):''}</p>
+    <label class="f" for="rVor">Vorname *</label><input class="input" id="rVor" maxlength="60" autocomplete="given-name" value="${esc(d.vorname||'')}">
+    <label class="f" for="rNach">Nachname *</label><input class="input" id="rNach" maxlength="60" autocomplete="family-name" value="${esc(d.nachname||'')}">
+    <label class="f" for="rMail">E-Mail *</label><input class="input" id="rMail" type="email" inputmode="email" maxlength="200" autocomplete="email" value="${esc(d.email||'')}">
+    <label class="f" for="rTel">Telefon (optional)</label><input class="input" id="rTel" type="tel" maxlength="40" autocomplete="tel" value="${esc(d.telefon||'')}">
+    <label class="f" for="rPw">Passwort * (mindestens 10 Zeichen)</label>${pwFeld('rPw','new-password')}
+    ${einwilligungBox()}
+    <p class="err" id="oErr" role="alert"></p>
+    <button class="btn accent" style="margin-top:14px" id="rBtn" onclick="registrieren()">Konto anlegen</button>${zurueck(`onbZeige('${onb.opt.filialen.length>1?'filiale':'wahl'}')`)}`}
+  if(s==='gesendet')h=`<div style="text-align:center;margin-top:60px"><div style="font-size:54px" aria-hidden="true">✉️</div><h1 style="font-size:26px;margin-top:12px">Fast geschafft!</h1>
+    <p class="sub" style="margin-top:8px">Wir haben Ihnen eine E-Mail an <b>${esc(onb.daten.email)}</b> geschickt. Bitte tippen Sie auf den Link darin – dann ist Ihr Konto fertig.</p>
+    <p class="muted-s" style="margin-top:14px">Keine Mail? Sehen Sie bitte auch im Spam-Ordner nach. Der Link gilt 24 Stunden.</p></div>
+    <button class="btn outline" style="margin-top:28px" onclick="onbZeige('login')">Zur Anmeldung</button>`;
+  if(s==='login')h=kopf+`<h1 style="font-size:26px">Anmelden</h1>
+    <label class="f" for="lMail">E-Mail</label><input class="input" id="lMail" type="email" inputmode="email" autocomplete="username" value="${esc(onb.daten.email||'')}">
+    <label class="f" for="lPw">Passwort</label>${pwFeld('lPw','current-password')}
+    <p class="err" id="oErr" role="alert"></p>
+    <button class="btn accent" style="margin-top:14px" id="lBtn" onclick="anmelden()">Anmelden</button>
+    <p style="text-align:center;margin-top:16px"><a href="#" class="linkbtn muted-s" onclick="onb.daten.email=$('lMail').value;onbZeige('vergessen');return false">Passwort vergessen?</a></p>
+    ${zurueck("onbZeige('start')")}`;
+  if(s==='vergessen')h=`<h1 style="font-size:26px;margin-top:18px">Passwort vergessen</h1><p class="sub">Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</p>
+    <label class="f" for="vMail">E-Mail</label><input class="input" id="vMail" type="email" inputmode="email" autocomplete="username" value="${esc(onb.daten.email||'')}">
+    <p class="err" id="oErr" role="alert"></p><button class="btn accent" style="margin-top:14px" onclick="vergessen()">Link schicken</button>${zurueck("onbZeige('login')")}`;
+  if(s==='vergessenOk')h=`<div style="text-align:center;margin-top:60px"><div style="font-size:54px" aria-hidden="true">✉️</div><h1 style="font-size:26px;margin-top:12px">Bitte Postfach prüfen</h1>
+    <p class="sub" style="margin-top:8px">Wenn es ein Konto mit dieser Adresse gibt, ist der Link unterwegs. Er gilt 1 Stunde.</p></div><button class="btn outline" style="margin-top:28px" onclick="onbZeige('login')">Zur Anmeldung</button>`;
+  if(s==='neuesPw')h=kopf+`<h1 style="font-size:26px">Neues Passwort</h1><label class="f" for="nPw">Neues Passwort (mindestens 10 Zeichen)</label>${pwFeld('nPw','new-password')}
+    <p class="err" id="oErr" role="alert"></p><button class="btn accent" style="margin-top:14px" onclick="neuesPasswort()">Speichern und anmelden</button>`;
+  if(s==='fehler')h=kopf+`<p class="sub" style="text-align:center">${esc(onb.meldung)}</p><button class="btn accent" style="margin-top:20px" onclick="onbZeige('login')">Zur Anmeldung</button>`;
+  if(s==='geloescht')h=`<div style="text-align:center;margin-top:60px"><div style="font-size:54px" aria-hidden="true">👋</div><h1 style="font-size:26px;margin-top:12px">Ihr Konto wurde gelöscht</h1>
+    <p class="sub" style="margin-top:8px">Danke, dass Sie OptiApp genutzt haben. Nach 30 Tagen sind alle Daten endgültig entfernt.</p></div><button class="btn outline" style="margin-top:28px" onclick="onbZeige('start')">Zur Startseite</button>`;
+  $('onb').innerHTML=h;
+  if(s==='wahl')onbListe();
+}
+function einwilligungBox(){return `<button class="check ${onb.ok?'on':''}" style="margin-top:16px" onclick="onbMerken();onb.ok=!onb.ok;onbRender()" aria-pressed="${!!onb.ok}"><span class="box">${onb.ok?'✓':''}</span><div class="grow"><b>Ich bin einverstanden</b>,
+  <div class="muted-s">dass OptiApp und ${esc(onb.opt?onb.opt.name:'mein Optiker')} meine Angaben und Nachrichten verarbeiten, um mir die App bereitzustellen. Mehr in der <a class="linkbtn" href="/rechtliches.html#datenschutz" target="_blank" rel="noopener" onclick="event.stopPropagation()">Datenschutzerklärung</a>. Ich kann das jederzeit widerrufen, indem ich den Optiker oder mein Konto in der App lösche.</div></div></button>`}
+function onbMerken(){const g=id=>$(id)?$(id).value:undefined;const d=onb.daten;
+  if($('rVor'))Object.assign(d,{vorname:g('rVor'),nachname:g('rNach'),email:g('rMail'),telefon:g('rTel')})}
+async function onbListe(){
+  if(!onb.liste){const r=await api('GET','/optiker');if(!r.ok){$('oList').innerHTML=`<p class="err">${esc(r.fehler)}</p>`;return}onb.liste=r.optiker}
+  const el=$('oList');if(!el)return;
+  const meine=ICH?ICH.verknuepfungen.map(v=>v.slug):[];
+  const q=onb.q.trim().toLowerCase(),l=onb.liste.filter(o=>!q||(o.name+' '+o.orte.join(' ')+' '+o.filialen.join(' ')).toLowerCase().includes(q));
+  el.innerHTML=l.length?l.map(o=>`<button class="store-opt" role="listitem" onclick="onbWahl('${esc(o.slug)}')" ${meine.includes(o.slug)?'disabled style="opacity:.55"':''}><span class="olog">${esc(initials(o.name))}</span><div class="grow"><b>${esc(o.name)}</b><div class="muted-s">${meine.includes(o.slug)?'schon in Ihrer App':esc((o.orte.length?o.orte:o.filialen).join(', '))}</div></div><span aria-hidden="true" style="font-size:22px;opacity:.5">›</span></button>`).join('')
+    :`<p class="muted-s" style="margin-top:14px">Kein Optiker gefunden.</p>`;
+}
+async function onbWahl(slug){
+  const r=await api('GET','/optiker/'+encodeURIComponent(slug));if(!r.ok){toast(r.fehler);return}
+  onb.opt=r.optiker;onb.filiale=r.optiker.filialen.length===1?r.optiker.filialen[0].id:null;onb.ok=false;
+  if(r.optiker.filialen.length>1)onbZeige('filiale');else onbWeiter();
+}
+function onbWeiter(){onbZeige(onb.hinzu?'zustimmen':'konto')}
+async function hinzuSenden(){if(!onb.ok){$('oErr').textContent='Bitte stimmen Sie zu, damit der Optiker Sie betreuen darf.';return}
+  const d={optiker:onb.opt.slug,einwilligung:true};if(onb.filiale)d.filiale_id=onb.filiale;
+  const r=await api('POST','/verknuepfungen',d);if(!r.ok){$('oErr').textContent=r.fehler;return}
+  onb.hinzu=false;await laden();AKT=r.id;setAkt(r.id);go('home')}
+async function registrieren(){onbMerken();const d=onb.daten,err=t=>{$('oErr').textContent=t};
+  if(!d.vorname.trim()||!d.nachname.trim())return err('Bitte Vor- und Nachnamen angeben.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()))return err('Bitte eine gültige E-Mail-Adresse angeben.');
+  if(!/^[0-9+()/ .-]*$/.test(d.telefon))return err('Die Telefonnummer darf nur Ziffern, +, /, - und Leerzeichen enthalten.');
+  const pw=$('rPw').value;if(pw.length<10)return err('Das Passwort braucht mindestens 10 Zeichen.');
+  if(!onb.ok)return err('Bitte stimmen Sie der Verarbeitung zu – ohne sie kann die App nicht funktionieren.');
+  $('rBtn').disabled=true;
+  const body={vorname:d.vorname.trim(),nachname:d.nachname.trim(),email:d.email.trim(),passwort:pw,optiker:onb.opt.slug,einwilligung:true};
+  if(d.telefon.trim())body.telefon=d.telefon.trim();if(onb.filiale)body.filiale_id=onb.filiale;
+  const r=await api('POST','/registrieren',body);$('rBtn').disabled=false;
+  if(!r.ok)return err(r.fehler);
+  onbZeige('gesendet');
+}
+async function anmelden(){const mail=$('lMail').value.trim(),pw=$('lPw').value;onb.daten.email=mail;
+  if(!mail||!pw){$('oErr').textContent='Bitte E-Mail und Passwort eingeben.';return}
+  $('lBtn').disabled=true;const r=await api('POST','/anmelden',{email:mail,passwort:pw});$('lBtn').disabled=false;
+  if(!r.ok){$('oErr').textContent=r.fehler;return}
+  await eingeloggt()}
+async function vergessen(){const m=$('vMail').value.trim();if(!m){$('oErr').textContent='Bitte E-Mail eingeben.';return}
+  const r=await api('POST','/passwort-vergessen',{email:m});if(!r.ok){$('oErr').textContent=r.fehler;return}onbZeige('vergessenOk')}
+async function neuesPasswort(){const pw=$('nPw').value;if(pw.length<10){$('oErr').textContent='Das Passwort braucht mindestens 10 Zeichen.';return}
+  const r=await api('POST','/passwort-setzen',{token:onb.token,passwort:pw});if(!r.ok){$('oErr').textContent=r.fehler;return}
+  await eingeloggt();toast('Neues Passwort gespeichert')}
+async function eingeloggt(){if(!(await laden())){onbZeige('login');return}go('home')}
+
+/* ======== Start ======== */
+/* Links aus Mails (#bestaetigen=…, #passwort=…) wirken auch, wenn die App im selben Tab schon offen ist */
+addEventListener('hashchange',()=>{if(/^#(bestaetigen|passwort)=/.test(location.hash))start()});
+start();
+async function start(){
+  try{gtApply(localStorage.getItem(THEME_KEY)||'system')}catch(e){}
+  const h=new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null,'',location.pathname+location.search); // Token nicht in der Adresszeile lassen
+  if(h.get('bestaetigen')){const r=await api('POST','/bestaetigen',{token:h.get('bestaetigen')});
+    if(r.ok){await eingeloggt();toast('E-Mail bestätigt – willkommen!');return}
+    onb.meldung=r.fehler;onbZeige('fehler');return}
+  if(h.get('passwort')){onb.token=h.get('passwort');onbZeige('neuesPw');return}
+  if(await laden()){go('home');return}
+  const slug=new URLSearchParams(location.search).get('optiker'); // QR-Code in der Filiale: …/app/?optiker=muster-optik
+  if(slug&&/^[a-z0-9-]{2,40}$/.test(slug)){onb.hinzu=false;await onbWahl(slug);if(onb.opt)return}
+  onbZeige('start');
+}
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+  <feImage id="lgMap" x="0" y="0" result="map" preserveAspectRatio="none"/>
+  <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+<script>
+/* ===== Runde 3: Liquid-Glass-Tableiste ===== */
+(function(){
+  const nav=document.querySelector('nav.bottom');if(!nav)return;
+  const lens=document.createElement('span');lens.className='lg-lens';nav.prepend(lens);
+  const edge=document.createElement('div');edge.className='lg-edge';nav.before(edge);
+  function moveLens(){const b=nav.querySelector('button.on');lens.style.opacity=b?1:0;if(!b||!nav.offsetWidth)return;lens.style.translate=(b.offsetLeft-5)+'px 0';lens.style.width=b.offsetWidth+'px'}
+  new MutationObserver(moveLens).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+  addEventListener('resize',moveLens);requestAnimationFrame(moveLens);
+  /* v1.23: tatsächlichen Platzbedarf der Leiste messen (Höhe + Abstand zum unteren Rand inkl. Navigationsleiste) */
+  function navSpace(){if(!nav.offsetHeight)return;const b=parseFloat(getComputedStyle(nav).bottom)||0;
+    document.documentElement.style.setProperty('--nav-space',Math.ceil(nav.offsetHeight+b)+'px')}
+  if(window.ResizeObserver)new ResizeObserver(navSpace).observe(nav);
+  addEventListener('resize',navSpace);addEventListener('orientationchange',navSpace);requestAnimationFrame(navSpace);
+  /* Lichtbrechung an den Rändern (nur Chromium, z. B. Chrome, Edge, Android-App) */
+  const isChromium=!!window.chrome||!!(navigator.userAgentData&&navigator.userAgentData.brands.some(x=>/Chromium/.test(x.brand)));
+  if(!(isChromium&&CSS.supports('backdrop-filter','url(#x)')))return;
+  let lastW=0,lastH=0;
+  function buildMap(){
+    const w=Math.round(nav.offsetWidth),h=Math.round(nav.offsetHeight);if(!w||!h||(w===lastW&&h===lastH))return;lastW=w;lastH=h;
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),img=x.createImageData(w,h),d=img.data;
+    const r=h/2,band=Math.min(18,r);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      /* Abstand zum Rand der Pille und Richtung nach außen */
+      const cx=Math.min(Math.max(i,r),w-r),dx=i-cx,dy=j-r,len=Math.hypot(dx,dy)||1,dist=r-len;
+      let k=dist<band?Math.pow(1-dist/band,2):0;
+      const p=(j*w+i)*4;d[p]=128-dx/len*k*127;d[p+1]=128-dy/len*k*127;d[p+2]=128;d[p+3]=255;
+    }
+    x.putImageData(img,0,0);
+    const m=document.getElementById('lgMap');m.setAttribute('width',w);m.setAttribute('height',h);m.setAttribute('href',c.toDataURL());
+    nav.classList.add('lg-refract');
+  }
+  new ResizeObserver(buildMap).observe(nav);
+})();
+</script>
+</body>
+</html>
