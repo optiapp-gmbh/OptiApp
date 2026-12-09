@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.4">
+<meta name="version" content="Verwaltung v1.5">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -271,6 +271,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 .txt.late{border-color:var(--warn)!important}
 .storno.paidst{border-color:#1E7B4F;color:#1E7B4F}
 .mbar .btn.pri{background:var(--lens)!important;border-color:var(--lens)!important;color:#fff!important}.mbar .btn:disabled{opacity:.45;cursor:not-allowed}
+.supzug{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
 .wer{font-size:14px;font-weight:700;color:var(--muted);text-decoration:none;margin-right:6px;white-space:nowrap}.wer:hover{color:var(--ink)}
 </style>
 </head>
@@ -289,7 +290,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.4 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.5 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -403,6 +404,8 @@ function renderDetail(){
   document.getElementById('detail').innerHTML=`<div class="card detail"><button class="close" aria-label="Details schließen" onclick="sel=null;render()">×</button>
     <h2 style="font-size:24px">${esc(o.name)}</h2><div class="sub">${badge(o.status)} &nbsp;seit ${fmtD(o.erstellt)}${o.kundenprogramm?' · Kundenverwaltung: '+esc(o.kundenprogramm):''} · <a href="#kunden" onclick="go('kunden');return false">Kundendaten bearbeiten</a></div>
     <p style="margin:10px 0 0">${APP_ART[o.app_art]} · Paket ${esc((tarifVon(o)||{}).name||'–')}: ${kostenText(o)}</p>
+    <div class="supzug">${o.support_bis||o.einrichtung?`<span>${o.support_bis?`<span class="badge b-ok">Support freigegeben</span> bis ${new Date(o.support_bis).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`:'<span class="badge b-pilot">In Einrichtung</span> Support-Zugriff ohne Freigabe'}</span><button class="btn sm pri" onclick="supportOeffnen(${o.id})">Dashboard öffnen (Support)</button>`
+      :'<span class="hint">Kein Support-Zugriff – der Inhaber kann ihn im Dashboard unter Einstellungen → Support-Zugriff freigeben (1 Stunde, 24 Stunden oder 7 Tage).</span>'}</div>
     <div class="dcols">
       <div><h2 style="font-size:17px">Filialen</h2>${filHTML}</div>
       <div><h2 style="font-size:17px">Zugänge zum Dashboard</h2>
@@ -417,6 +420,7 @@ function renderDetail(){
       </div>
     </div></div>`;
 }
+async function supportOeffnen(id){const r=await api('POST',`/verwaltung/optiker/${id}/support`,{});if(!r.ok){flash=['warn',r.fehler];await laden();render();return}location.href='/dashboard/'}
 const filWeg=()=>{const o=opt(sel);const ids=filEdit.filter(f=>f.id).map(f=>f.id);return o.filialen.filter(f=>!ids.includes(f.id)).map(f=>f.name)};
 async function saveFil(){
   const f=filEdit.map(x=>({...x,name:x.name.trim()}));

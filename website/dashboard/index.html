@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="Dashboard v1.0">
+<meta name="version" content="Dashboard v1.1">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-dashboard-echt',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -315,6 +315,9 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
 .logo .osub{font-size:11.5px;color:var(--muted);font-weight:600}
 :root:root:root:root{--accent:#F0643C;--accent-soft:rgba(240,100,60,.16)} /* OptiApp-Orange, bis „Marke & Logo“ kommt */
 .side-foot a.btn{text-decoration:none;white-space:normal;text-align:center}
+.supbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#F0643C;color:#fff;border-radius:16px;padding:10px 14px;margin-bottom:16px;font-size:14px;box-shadow:0 6px 18px rgba(240,100,60,.35)}
+.supbar[hidden]{display:none}
+.supbar .btn{background:#fff!important;color:#141922!important}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 </style>
 </head>
@@ -326,9 +329,10 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
     <div class="logo" role="link" tabindex="0" title="Zur Übersicht" onclick="go('home')" onkeydown="if(event.key==='Enter')go('home')"><img src="/img/icon.svg" alt="OptiApp"><div><div class="oname" id="optName"></div><div class="osub">OptiApp Dashboard</div></div></div>
     <div id="navList"></div>
     <div class="side-foot"><div class="sideuser"><span class="av" id="sideAv" style="width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700"></span><div class="grow"><b id="sideName">–</b><div id="sideRole" class="small"></div></div></div>
-      <a class="btn ghost sm" style="margin-top:10px;width:100%" href="/konto.html" title="Passwort ändern, Zwei-Faktor-Anmeldung">Mein Zugang</a>
-      <button class="btn ghost sm" style="margin-top:6px;width:100%" onclick="logout()">Abmelden</button>
-      <div style="margin-top:10px">Dashboard v1.0</div></div>
+      <div id="footNormal"><a class="btn ghost sm" style="margin-top:10px;width:100%" href="/konto.html" title="Passwort ändern, Zwei-Faktor-Anmeldung">Mein Zugang</a>
+      <button class="btn ghost sm" style="margin-top:6px;width:100%" onclick="logout()">Abmelden</button></div>
+      <div id="footSupport" hidden><button class="btn accent sm" style="margin-top:10px;width:100%" onclick="supportBeenden()">Support beenden</button></div>
+      <div style="margin-top:10px">Dashboard v1.1</div></div>
   </aside>
   <main>
     <div class="top">
@@ -336,6 +340,7 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
       <span class="gt-mount" title="Darstellung"></span>
       <div class="user" id="userBox"></div>
     </div>
+    <div class="supbar" id="supBar" role="status" hidden></div>
     <div id="view"><div class="card"><p class="empty">Wird geladen …</p></div></div>
   </main>
 </div>
@@ -365,8 +370,10 @@ async function api(method,pfad,daten){
 }
 
 /* ======== Zustand ======== */
-let ME=null, OPT=null, FIL=[], KONTEN=[], page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
+let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
 const isOwner=()=>ME&&ME.rolle==='inhaber';
+const imSupport=()=>!!(ME&&ME.support);
+const fmtZeit=t=>new Date(t).toLocaleString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const fil=id=>FIL.find(f=>f.id===id);
 const filName=id=>{const f=fil(id);return f?f.name:'?'};
 
@@ -374,8 +381,7 @@ async function laden(){
   const r=await api('GET','/dashboard/daten');
   if(r.status===403){location.replace('/verwaltung/');return false} // Admins arbeiten in der Verwaltung
   if(!r.ok){V(`<div class="card"><p class="empty">${esc(r.fehler)}</p><button class="btn accent" onclick="start()">Nochmal versuchen</button></div>`);return false}
-  ME=r.ich;OPT=r.optiker;FIL=r.filialen;
-  if(isOwner()){const k=await api('GET','/konten');KONTEN=k.ok?k.konten:[]}
+  ME=r.ich;OPT=r.optiker;FIL=r.filialen;KONTEN=r.konten||[];PROT=r.supportProtokoll||[];
   return true;
 }
 async function start(){if(await laden())render()}
@@ -404,6 +410,10 @@ function render(){
   document.getElementById('sideRole').textContent=isOwner()?'Inhaber · alle Filialen':'Mitarbeiter · '+FIL.map(f=>f.name).join(', ');
   document.getElementById('sideAv').textContent=initials(ME.name);
   document.getElementById('userBox').innerHTML=`<span class="av">${esc(initials(ME.name))}</span><span>${esc(ME.name)}</span>`;
+  const sb=document.getElementById('supBar');
+  sb.hidden=!imSupport();
+  if(imSupport())sb.innerHTML=`<span class="grow"><b>Support-Ansicht</b> – ${esc(ME.support.name)} (OptiApp) im Dashboard von ${esc(OPT.name)} · Änderungen werden protokolliert · bis ${new Date(ME.support.bis).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})} Uhr</span><button class="btn sm" onclick="supportBeenden()">Support beenden</button>`;
+  document.getElementById('footNormal').hidden=imSupport();document.getElementById('footSupport').hidden=!imSupport();
   document.getElementById('navList').innerHTML=NAV.filter(x=>isOwner()||!OWNER_ONLY.includes(x[0])).map(x=>`<button class="nav ${page===x[0]?'on':''}" onclick="go('${x[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>${x[1]}</button>`).join('');
   const v=({home:vHome,settings:vSettings,support:vSupport})[page];if(v)v();else vFolgt(page);
 }
@@ -469,9 +479,10 @@ function vSupport(){
 
 /* ======== Einstellungen ======== */
 function vSettings(){
-  const tabs=[['stores','Filialen & Öffnungszeiten'],['team','Team & Zugänge']];
+  const tabs=[['stores','Filialen & Öffnungszeiten'],['team','Team & Zugänge'],['support','Support-Zugriff']];
   const head=`<div class="tabs">${tabs.map(x=>`<button class="${setTab===x[0]?'on':''}" onclick="setTab='${x[0]}';einladenOffen=false;filEdit=null;sperrFrage=null;render()">${x[1]}</button>`).join('')}</div>`;
   if(setTab==='team')return vTeam(head);
+  if(setTab==='support')return vSupportZugriff(head);
   if(!fil(setFilId))setFilId=FIL[0]&&FIL[0].id;
   const f=fil(setFilId);
   if(!f){V(head+'<div class="card"><p class="empty">Noch keine Filialen. Filialen legt das OptiApp-Team für Sie an.</p></div>');return}
@@ -532,14 +543,14 @@ function vTeam(head){
     return `<div class="li" style="flex-wrap:wrap"><span class="cav" aria-hidden="true">${esc(initials(k.name))}</span>
       <div class="grow"><b>${esc(k.name)}</b>${ich?' <span class="muted small">(Sie)</span>':''}<div class="muted small">${esc(k.email)} · ${k.rolle==='inhaber'?'Inhaber · alle Filialen':'Mitarbeiter · '+(k.filialen.length?k.filialen.map(filName).map(esc).join(', '):'keine Filiale')}${k.zweiFaktor?' · 2FA aktiv':''}${k.letzteAnmeldung?' · zuletzt '+new Date(k.letzteAnmeldung).toLocaleDateString('de-AT'):''}</div></div>
       ${status(k)}
-      ${ma&&!ich?`<div class="row" style="gap:6px;flex-wrap:wrap">${k.aktiv&&k.eingeladen?`<button class="btn ghost sm" onclick="einladungNochmal(${k.id})">Einladung erneut senden</button>`:''}
+      ${ma&&!ich&&!imSupport()?`<div class="row" style="gap:6px;flex-wrap:wrap">${k.aktiv&&k.eingeladen?`<button class="btn ghost sm" onclick="einladungNochmal(${k.id})">Einladung erneut senden</button>`:''}
         ${k.aktiv&&FIL.length>1?`<button class="btn ghost sm" onclick="filEdit=${k.id};sperrFrage=null;render()">Filialen</button>`:''}
         ${k.aktiv?`<button class="btn ghost sm" style="color:var(--danger)" onclick="sperrFrage=${k.id};filEdit=null;render()">Sperren</button>`:`<button class="btn ghost sm" onclick="sperren(${k.id},true)">Entsperren</button>`}</div>`:''}
       ${filEdit===k.id?`<div style="flex-basis:100%;padding:8px 0 4px 48px"><b class="small">Filialen für ${esc(k.name)}</b>${filBoxes('fe',k.filialen)}<div class="row" style="gap:8px;margin-top:10px"><button class="btn accent sm" onclick="filialenSpeichern(${k.id})">Speichern</button><button class="btn ghost sm" onclick="filEdit=null;render()">Abbrechen</button></div></div>`:''}
       ${sperrFrage===k.id?`<div style="flex-basis:100%;padding:8px 0 4px 48px" role="alert"><b>${esc(k.name)} sperren?</b> <span class="muted small">Der Zugang wird sofort abgemeldet und kann sich nicht mehr anmelden. Sie können ihn jederzeit wieder entsperren.</span><div class="row" style="gap:8px;margin-top:10px"><button class="btn accent sm" style="background:var(--danger)" onclick="sperren(${k.id},false)">Ja, sperren</button><button class="btn ghost sm" onclick="sperrFrage=null;render()">Abbrechen</button></div></div>`:''}</div>`};
   V(head+`<div class="grid two">
-    <div class="card"><div class="row"><h2 class="grow">Zugänge ${esc(OPT.name)}</h2>${einladenOffen?'':`<button class="btn accent sm" onclick="einladenOffen=true;render();document.getElementById('iName').focus()">+ Mitarbeiter einladen</button>`}</div>
-      ${KONTEN.map(zeile).join('')||'<p class="empty">Keine Zugänge.</p>'}</div>
+    <div class="card"><div class="row"><h2 class="grow">Zugänge ${esc(OPT.name)}</h2>${einladenOffen||imSupport()?'':`<button class="btn accent sm" onclick="einladenOffen=true;render();document.getElementById('iName').focus()">+ Mitarbeiter einladen</button>`}</div>
+      ${imSupport()?'<p class="muted small">Im Support-Modus können Zugänge nur angesehen werden.</p>':''}${KONTEN.map(zeile).join('')||'<p class="empty">Keine Zugänge.</p>'}</div>
     <div class="card">${einladenOffen?`<h2>Mitarbeiter einladen</h2><p class="muted small">Die Person bekommt eine E-Mail mit einem Link, über den sie ihr Passwort setzt. Jeder Zugang ist persönlich – bitte keine gemeinsamen Zugänge.</p>
       <label class="f" for="iName">Name</label><input class="input" id="iName" maxlength="100" placeholder="Vor- und Nachname">
       <label class="f" for="iMail">E-Mail</label><input class="input" id="iMail" type="email" maxlength="200" placeholder="name@beispiel.at">
@@ -567,6 +578,35 @@ async function filialenSpeichern(id){const filialen=gewaehlt('fe');if(!filialen.
   const r=await api('PATCH','/konten/'+id,{filialen});if(!r.ok){toast(r.fehler);return}filEdit=null;await laden();render();toast('Filialen gespeichert')}
 async function sperren(id,aktiv){const r=await api('PATCH','/konten/'+id,{aktiv});if(!r.ok){toast(r.fehler);return}sperrFrage=null;await laden();render();toast(aktiv?'Zugang entsperrt':'Zugang gesperrt')}
 
+/* ======== Support-Zugriff ======== */
+const STUNDEN=[[1,'1 Stunde'],[24,'24 Stunden'],[168,'7 Tage']];
+function protText(x){const d=x.details||{},n=esc(x.name||'OptiApp');
+  switch(x.ereignis){
+    case 'support_beginn':return `<b>${n}</b> (OptiApp-Support) hat sich verbunden${d.grund==='einrichtung'?' – Einrichtung':''}`;
+    case 'support_ende':return `<b>${n}</b> (OptiApp-Support) hat die Verbindung beendet${d.grund?' – '+esc(d.grund):''}`;
+    case 'support_freigabe':return `<b>${n}</b> hat den Support-Zugriff für ${esc((STUNDEN.find(s=>s[0]===d.stunden)||[0,d.stunden+' h'])[1])} freigegeben`;
+    case 'support_freigabe_beendet':return `<b>${n}</b> hat die Freigabe beendet`;
+    case 'filiale_geaendert':return `<b>${n}</b> (OptiApp-Support) hat Filiale ${esc(filName(d.filiale))} geändert`;
+    default:return `<b>${n}</b>: ${esc(x.ereignis)}`}}
+function vSupportZugriff(head){
+  const bis=OPT.support_bis, aus=imSupport();
+  V(head+`<div class="grid two">
+    <div class="card"><h2>Support-Zugriff für OptiApp</h2>
+      <p style="margin-top:8px">Brauchen Sie Hilfe? Geben Sie dem OptiApp-Team für eine bestimmte Zeit Zugriff auf Ihr Dashboard. Wir sehen es dann so wie Sie und können z. B. Öffnungszeiten für Sie eintragen.</p>
+      <div class="li" style="margin-top:10px"><span class="grow">${bis?`<span class="badge b-ok">Freigegeben</span> bis <b>${fmtZeit(bis)}</b>`:'<span class="badge b-mute">Nicht freigegeben</span>'}</span>
+        ${bis&&!aus?'<button class="btn ghost sm" style="color:var(--danger)" onclick="freigabeBeenden()">Jetzt beenden</button>':''}</div>
+      ${aus?'<p class="muted small" style="margin-top:10px">Die Freigabe kann nur der Inhaber selbst ändern.</p>':`<label class="f">${bis?'Freigabe ändern auf':'Freigeben für'}</label><div class="row" style="gap:8px;flex-wrap:wrap">${STUNDEN.map(([h,t])=>`<button class="btn ${bis?'ghost':'accent'}" onclick="freigeben(${h})">${t}</button>`).join('')}</div>`}
+      ${OPT.einrichtung?`<p class="small" style="margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--info-soft);color:var(--info)"><b>Ihr Konto ist noch in Einrichtung.</b> Solange kann das OptiApp-Team auch ohne Freigabe zugreifen, um alles für Sie vorzubereiten. Nach dem Start nur mehr mit Ihrer Freigabe.</p>`:''}
+      <h2 style="margin-top:18px">Was der Support darf</h2>
+      <p class="small" style="margin-top:6px">✓ alles ansehen und Einstellungen ändern, wie Sie<br>✗ keine Passwörter oder Zwei-Faktor-Anmeldung ändern<br>✗ keine Zugänge einladen oder sperren<br>✗ die Freigabe nicht selbst verlängern</p>
+      <p class="muted small" style="margin-top:8px">Eine Support-Sitzung endet spätestens nach 2 Stunden. Beenden Sie die Freigabe, ist der Support sofort getrennt.</p></div>
+    <div class="card"><h2>Protokoll</h2><p class="muted small">Wann der OptiApp-Support verbunden war und was er geändert hat (letzte 50 Einträge).</p>
+      ${PROT.length?PROT.map(x=>`<div class="li"><span class="muted small" style="min-width:150px">${fmtZeit(x.zeit)}</span><span class="grow">${protText(x)}</span></div>`).join(''):'<p class="empty">Noch keine Einträge.</p>'}</div>
+  </div>`);
+}
+async function freigeben(h){const r=await api('POST','/dashboard/support',{stunden:h});if(!r.ok){toast(r.fehler);return}await laden();render();toast('Support-Zugriff freigegeben bis '+fmtZeit(r.bis))}
+async function freigabeBeenden(){const r=await api('DELETE','/dashboard/support');if(!r.ok){toast(r.fehler);return}await laden();render();toast('Freigabe beendet')}
+async function supportBeenden(){await api('POST','/dashboard/support/beenden');location.replace('/verwaltung/')}
 async function logout(){await api('POST','/auth/abmelden');location.replace('/login.html')}
 start();
 </script>
