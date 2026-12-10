@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="App v1.1">
+<meta name="version" content="App v1.2">
 <script>/* Hell/Dunkel: Einstellung am Gerät, Standard Systemeinstellung */
 (function(){var mq=matchMedia('(prefers-color-scheme: dark)');
 window.gtApply=function(t){window.__gtT=t||'system';var r=(__gtT==='light'||__gtT==='dark')?__gtT:(mq.matches?'dark':'light');
@@ -644,6 +644,21 @@ a.list-item{color:inherit}
 .cbadge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;display:inline-grid;place-items:center}
 nav.bottom button{position:relative}
 .head-btn .cbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;font-size:10.5px}
+/* App v1.2: schmale Handys / große Systemschrift */
+main{container-type:inline-size}
+h1{font-size:min(30px,11cqi);overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+h2,.card b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.sub,.muted-s{overflow-wrap:anywhere}
+.btn-row{flex-wrap:wrap}
+.btn-row>.btn{flex:1 1 auto;min-width:max-content}
+.list-item:has(>.badge){flex-wrap:wrap}
+.list-item:has(>.badge) .grow{min-width:150px}
+.list-item>.badge{flex-shrink:0;margin-left:auto}
+.fam-row{flex-wrap:wrap}.fam-row .grow{min-width:150px}.fam-btns{display:flex;gap:6px;margin-left:auto}
+.seg button,.seg2 button{flex:1 1 auto;min-width:0}
+.seg2 button{white-space:nowrap}
+@container (max-width:260px){.seg button,.seg2 button{font-size:12.5px;padding-left:4px;padding-right:4px}}
+.chatbar textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -694,7 +709,7 @@ nav.bottom button{position:relative}
 
 <script>
 /* ===================== OptiApp Kunden-App v1.0 – Phase 1 (echte Daten, noch ohne Gesundheitsdaten) ===================== */
-const VERSION='App v1.1';
+const VERSION='App v1.2';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 const DAYN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
@@ -861,8 +876,8 @@ function renderProfile(){
       <button class="btn" onclick="profilSpeichern()">Speichern</button>
     </div>
     <h2>Meine Optiker</h2>
-    <div class="card">${ICH.verknuepfungen.map(v=>`<div class="list-item"><span class="olog">${esc(initials(v.optiker))}</span><div class="grow"><b>${esc(v.optiker)}</b><div class="muted-s">${esc(fName(v.filialen.find(f=>f.id===v.filiale_id))||'keine Stammfiliale')}${v.id===AKT?' · gerade gewählt':''}</div></div>
-        ${v.id!==AKT?`<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="setAkt(${v.id})">Wählen</button>`:''}<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="optikerEntfernen(${v.id})" aria-label="${esc(v.optiker)} entfernen">Entfernen</button></div>`).join('')}
+    <div class="card">${ICH.verknuepfungen.map(v=>`<div class="list-item fam-row"><span class="olog">${esc(initials(v.optiker))}</span><div class="grow"><b>${esc(v.optiker)}</b><div class="muted-s">${esc(fName(v.filialen.find(f=>f.id===v.filiale_id))||'keine Stammfiliale')}${v.id===AKT?' · gerade gewählt':''}</div></div>
+        <div class="fam-btns">${v.id!==AKT?`<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="setAkt(${v.id})">Wählen</button>`:''}<button class="btn ghost" style="width:auto;padding:8px 12px" onclick="optikerEntfernen(${v.id})" aria-label="${esc(v.optiker)} entfernen">Entfernen</button></div></div>`).join('')}
       <button class="btn outline mt" onclick="optikerHinzu()">Weiteren Optiker hinzufügen</button>
       <p class="muted-s" style="margin-top:8px">Jeder Optiker sieht nur seine eigenen Daten – nicht, bei wem Sie sonst noch sind.</p></div>
     <h2>Darstellung</h2>
