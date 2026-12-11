@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="Dashboard v1.2">
+<meta name="version" content="Dashboard v1.3">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-dashboard-echt',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -343,7 +343,7 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
       <div id="footNormal"><a class="btn ghost sm" style="margin-top:10px;width:100%" href="/konto.html" title="Passwort ändern, Zwei-Faktor-Anmeldung">Mein Zugang</a>
       <button class="btn ghost sm" style="margin-top:6px;width:100%" onclick="logout()">Abmelden</button></div>
       <div id="footSupport" hidden><button class="btn accent sm" style="margin-top:10px;width:100%" onclick="supportBeenden()">Support beenden</button></div>
-      <div style="margin-top:10px">Dashboard v1.2</div></div>
+      <div style="margin-top:10px">Dashboard v1.3</div></div>
   </aside>
   <main>
     <div class="top">
@@ -381,7 +381,7 @@ async function api(method,pfad,daten){
 }
 
 /* ======== Zustand ======== */
-let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], KUNDEN=[], thread=null, NACHR=[], kSuche='', kEdit=null, page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
+let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], KP=[], KUNDEN=[], thread=null, NACHR=[], kSuche='', kEdit=null, page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
 const isOwner=()=>ME&&ME.rolle==='inhaber';
 const imSupport=()=>!!(ME&&ME.support);
 const fmtZeit=t=>new Date(t).toLocaleString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -392,7 +392,7 @@ async function laden(){
   const r=await api('GET','/dashboard/daten');
   if(r.status===403){location.replace('/verwaltung/');return false} // Admins arbeiten in der Verwaltung
   if(!r.ok){V(`<div class="card"><p class="empty">${esc(r.fehler)}</p><button class="btn accent" onclick="start()">Nochmal versuchen</button></div>`);return false}
-  ME=r.ich;OPT=r.optiker;FIL=r.filialen;KONTEN=r.konten||[];PROT=r.supportProtokoll||[];
+  ME=r.ich;OPT=r.optiker;FIL=r.filialen;KONTEN=r.konten||[];PROT=r.supportProtokoll||[];KP=r.kundenprogramm||[];
   await kundenLaden();
   return true;
 }
@@ -469,10 +469,20 @@ function vHome(){
     </div>
     <div class="grid two" style="margin-top:16px">
       ${isOwner()?`<div class="card"><h2>Erste Schritte</h2>${offenS.length?`<p class="muted small">Damit Ihre Kunden in der App die richtigen Daten sehen.</p>`+schritte.map(s=>`<div class="li"><span class="badge ${s[0]?'b-ok':'b-warn'}">${s[0]?'✓ erledigt':'offen'}</span><span class="grow">${s[1]}</span>${s[0]?'':`<button class="btn ghost sm" onclick="${s[2]==='team'?"setTab='team';einladenOffen=true":"setTab='stores';setFilId="+s[2]};go('settings')">Erledigen</button>`}</div>`).join(''):'<p class="empty">Alles erledigt – danke!</p>'}</div>`:''}
+      ${KP.length?kpKarte():''}
       <div class="card"><h2>Filialen heute</h2>${FIL.map(f=>`<div class="li"><b style="min-width:120px">${esc(f.name)}</b><span class="grow muted">${esc(offenHeute(f))}</span></div>`).join('')}
         <h2 style="margin-top:16px">Nächste Schließtage</h2>${bald.length?bald.map(g=>`<div class="li"><b style="min-width:120px">${fmtDate(g.von,{weekday:'short',day:'2-digit',month:'2-digit'})}${g.bis!==g.von?' – '+fmtDate(g.bis,{day:'2-digit',month:'2-digit'}):''}</b><span class="grow">${esc(g.grund||'geschlossen')}</span>${FIL.length>1?`<span class="badge b-mute">${esc(g.f.name)}</span>`:''}</div>`).join(''):'<p class="empty">Keine eingetragen.</p>'}</div>
     </div>`);
 }
+
+/* v1.3: Verbindung zum Kundenprogramm (Sync-Agent) – nur Status, keine Daten */
+const vorZeit=d=>{if(!d)return 'noch nie';const m=Math.round((Date.now()-new Date(d))/60000);return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:fmtDate(d.slice(0,10),{day:'2-digit',month:'2-digit',year:'numeric'})};
+function kpKarte(){return `<div class="card"><h2>Kundenprogramm</h2>${KP.map(a=>{
+  const st=!a.letzter_kontakt?['b-mute','Noch nicht verbunden','Die Verbindung wird gerade eingerichtet.']
+    :!a.verbunden?['b-warn','Keine Verbindung',`Letzter Kontakt ${vorZeit(a.letzter_kontakt)}. Ist der Rechner mit dem Kundenprogramm eingeschaltet und mit dem Internet verbunden?`]
+    :a.dateien_ok===false?['b-warn','Verbunden – Dateien nicht lesbar',`Letzter Kontakt ${vorZeit(a.letzter_kontakt)}. Bitte melden Sie sich bei OptiApp.`]
+    :['b-ok','Verbunden',`Letzter Kontakt ${vorZeit(a.letzter_kontakt)}`];
+  return `<div class="li"><span class="badge ${st[0]}">${st[1]}</span><span class="grow"><b>${esc(a.name)}</b><br><span class="muted small">${st[2]}</span></span></div>`}).join('')}</div>`}
 
 /* ======== Kunden & Nachrichten aus der App (v1.2) ======== */
 /* Mitarbeiter sehen alle App-Kunden des Optikers (Kunden wechseln zwischen Filialen). */

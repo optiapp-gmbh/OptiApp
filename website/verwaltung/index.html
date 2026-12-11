@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.5">
+<meta name="version" content="Verwaltung v1.6">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -271,6 +271,14 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 .txt.late{border-color:var(--warn)!important}
 .storno.paidst{border-color:#1E7B4F;color:#1E7B4F}
 .mbar .btn.pri{background:var(--lens)!important;border-color:var(--lens)!important;color:#fff!important}.mbar .btn:disabled{opacity:.45;cursor:not-allowed}
+/* v1.6: Kundenprogramm-Agent */
+.agent{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.agent .arow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.agent .arow .grow{flex:1 1 220px;min-width:0}
+.agent .arow .grow span:not(.badge){display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.agent .key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;user-select:all}
+.agent .dat{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.agent .zuord{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.agent .zuord input{max-width:120px}.agent .zuord select{flex:1 1 160px;min-width:0}
 .supzug{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
 .wer{font-size:14px;font-weight:700;color:var(--muted);text-decoration:none;margin-right:6px;white-space:nowrap}.wer:hover{color:var(--ink)}
 </style>
@@ -290,7 +298,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.5 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.6 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -311,8 +319,8 @@ async function api(method,pfad,daten){
     return Object.assign({},j,{status:r.status,ok:r.ok&&j.ok!==false,fehler:j.fehler||(r.ok?'':'Das hat nicht geklappt ('+r.status+').')});
   }catch(e){return {ok:false,status:0,fehler:'Keine Verbindung zum Server.'}}
 }
-let D={optiker:[],firma:{},interessenten:[],anfragen:[],tarife:[]}, ICH=null;
-async function laden(){const r=await api('GET','/verwaltung/daten');if(r.ok)D=r;else flash=['warn','Daten konnten nicht geladen werden: '+r.fehler];return r.ok}
+let D={optiker:[],firma:{},interessenten:[],anfragen:[],tarife:[]}, ICH=null, AG=[], AGPL={dateien:0};
+async function laden(){const [r,a]=await Promise.all([api('GET','/verwaltung/daten'),api('GET','/verwaltung/agenten')]);if(r.ok)D=r;else flash=['warn','Daten konnten nicht geladen werden: '+r.fehler];if(a.ok){AG=a.agenten;AGPL=a.positivliste}return r.ok}
 /** Änderung schicken, bei Erfolg neu laden; Fehler oben anzeigen. */
 async function aendern(method,pfad,daten,okText){
   const r=await api(method,pfad,daten);
@@ -380,7 +388,7 @@ function render(){
   <div id="detail"></div>`;
   if(sel)renderDetail();
 }
-function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNeu=false;agSchl=null;agZuord=null;agArm=null;agOffen=null;render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---- Detail: Filialen und Zugänge ---- */
 let filEdit=null, filArm=false, invite=false, zArm=null;
@@ -418,8 +426,59 @@ function renderDetail(){
         ${invite?'':`<button class="btn sm pri" style="margin-top:8px" onclick="invite=true;renderDetail();document.getElementById('iv-name').focus()">+ Zugang einladen</button>`}
         ${invHTML}
       </div>
-    </div></div>`;
+    </div>
+    <div class="agent" id="agent">${agentHTML(o)}</div></div>`;
 }
+
+/* ---- v1.6: Kundenprogramm-Agent (Sync-Agent Stufe A – keine Kundendaten, nur Verbindung und Dateiprüfung) ---- */
+let agNeu=false, agSchl=null, agZuord=null, agArm=null, agOffen=null;
+const vorZeit=d=>{if(!d)return 'noch nie';const m=Math.round((Date.now()-new Date(d))/60000);return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:fmtDZ(d)};
+function agStatus(a){if(!a.aktiv)return '<span class="badge b-mute">Gesperrt</span>';if(!a.letzter_kontakt)return '<span class="badge b-warn">Noch nie verbunden</span>';
+  const dat=a.pruefung&&a.pruefung.some(d=>!d.ok);return (a.verbunden?'<span class="badge b-ok">Verbunden</span>':'<span class="badge b-warn">Keine Verbindung</span>')+(dat?' <span class="badge b-warn">Dateien prüfen</span>':'')}
+function agentHTML(o){
+  const L=AG.filter(a=>a.optiker_id===o.id), fil=id=>(o.filialen.find(f=>f.id===id)||{}).name||'?';
+  const neu=agNeu?`<div class="zuord" style="margin-top:10px"><input class="txt" id="ag-name" style="max-width:none;flex:1 1 220px" placeholder="z. B. Server im Geschäft" aria-label="Name des Agenten" maxlength="80">
+      <button class="btn sm pri" onclick="agAnlegen(${o.id})">Anlegen</button><button class="btn sm" onclick="agNeu=false;renderAgent()">Abbrechen</button></div>`
+    :`<button class="btn sm pri" style="margin-top:10px" onclick="agNeu=true;agSchl=null;renderAgent();document.getElementById('ag-name').focus()">+ Agent anlegen</button>`;
+  return `<h2 style="font-size:17px">Kundenprogramm-Agent</h2>
+    <div class="sub">Programm beim Optiker, das das Kundenprogramm nur lesend anbindet und sich nur ausgehend mit OptiApp verbindet. Derzeit werden keine Kundendaten übertragen – nur Verbindung und ob die Dateien lesbar sind.${AGPL.dateien?'':' <b>Am Server ist noch keine Dateiliste (Positivliste) hinterlegt.</b>'}</div>
+    ${agSchl&&L.some(a=>a.id===agSchl.id)?`<div class="flash" role="status" style="margin-top:12px"><b>Schlüssel für „${esc(L.find(a=>a.id===agSchl.id).name)}“</b> – wird nur jetzt angezeigt. In die Datei <code>optiapp-agent.json</code> beim Optiker eintragen, nirgends sonst speichern.
+      <div class="key" id="ag-key">${esc(agSchl.schluessel)}</div><div class="acts" style="justify-content:flex-start"><button class="btn sm" onclick="agKopieren()">Kopieren</button><button class="btn sm" onclick="agSchl=null;renderAgent()">Fertig, ausblenden</button></div></div>`:''}
+    ${L.length?L.map(a=>`<div class="arow"><div class="grow"><b>${esc(a.name)}</b> ${agStatus(a)}
+        <span>Schlüssel ${esc(a.schluessel_anfang)}… · letzter Kontakt ${vorZeit(a.letzter_kontakt)}${a.version?' · Version '+esc(a.version):''}${a.system?' · '+esc(a.system):''}</span>
+        <span>Filialnummern: ${a.filialen.length?a.filialen.map(f=>esc(f.nummer)+' → '+esc(fil(f.filiale_id))).join(', '):'noch keine zugeordnet'}</span>
+        ${a.pruefung?`<div class="dat">${a.pruefung.map(d=>`<span class="badge ${d.ok?'b-ok':'b-warn'}" title="${esc(d.fehler||'')}${d.fehlendeFelder?': '+esc(d.fehlendeFelder.join(', ')):''}">${esc(d.name)}${d.ok?'':' – '+esc(d.fehler||'Fehler')}</span>`).join('')}</div><span>geprüft ${vorZeit(a.pruefung_zeit)}</span>`:''}
+        ${agZuord&&agZuord.id===a.id?agZuordHTML(o):''}
+        ${agOffen===a.id?`<div style="margin-top:8px">${a.kontakte.length?a.kontakte.map(k=>`<span>${fmtDZ(k.zeit)} · ${esc(k.ereignis)}${k.version?' · '+esc(k.version):''} · ${k.ok?'ok':'<b style="color:var(--warn)">Fehler</b>'}</span>`).join(''):'<span>Noch keine Kontakte.</span>'}</div>`:''}</div>
+      <div class="acts">${a.aktiv?`<button class="btn sm" onclick="agPruefen(${a.id})" ${a.verbunden?'':'disabled title="Agent ist gerade nicht verbunden"'}>Jetzt prüfen</button>`:''}
+        <button class="btn sm" onclick="agOffen=agOffen===${a.id}?null:${a.id};renderAgent()">${agOffen===a.id?'Protokoll ausblenden':'Protokoll'}</button>
+        <button class="btn sm" onclick="agZuord={id:${a.id},zeilen:AG.find(x=>x.id===${a.id}).filialen.map(f=>({...f}))};if(!agZuord.zeilen.length)agZuord.zeilen.push({nummer:'',filiale_id:${o.filialen[0]?o.filialen[0].id:0}});renderAgent()">Filialnummern</button>
+        <button class="btn sm" onclick="agNeuerSchluessel(${a.id})">${agArm==='s'+a.id?'Wirklich? Alter Schlüssel gilt sofort nicht mehr':'Neuer Schlüssel'}</button>
+        <button class="btn sm" onclick="agSperren(${a.id},${!a.aktiv})">${a.aktiv?(agArm==='g'+a.id?'Wirklich sperren?':'Sperren'):'Entsperren'}</button></div></div>`).join('')
+      :'<p class="empty" style="padding:8px 0">Noch kein Agent angelegt.</p>'}
+    ${neu}`;
+}
+function agZuordHTML(o){return `<div style="margin-top:10px"><span style="margin-bottom:6px">Filialnummer im Kundenprogramm → OptiApp-Filiale</span>
+  ${agZuord.zeilen.map((z,i)=>`<div class="zuord"><input class="txt" aria-label="Filialnummer ${i+1}" value="${esc(z.nummer)}" maxlength="20" oninput="agZuord.zeilen[${i}].nummer=this.value.trim()">
+    <select class="txt" aria-label="OptiApp-Filiale ${i+1}" onchange="agZuord.zeilen[${i}].filiale_id=+this.value">${o.filialen.map(f=>`<option value="${f.id}" ${f.id===z.filiale_id?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
+    <button class="btn sm" onclick="agZuord.zeilen.splice(${i},1);renderAgent()">Entfernen</button></div>`).join('')}
+  <div class="acts" style="justify-content:flex-start"><button class="btn sm" onclick="agZuord.zeilen.push({nummer:'',filiale_id:${o.filialen[0]?o.filialen[0].id:0}});renderAgent()">+ Nummer</button>
+    <button class="btn sm pri" onclick="agZuordSpeichern()">Speichern</button><button class="btn sm" onclick="agZuord=null;renderAgent()">Abbrechen</button></div></div>`}
+function renderAgent(){const o=opt(sel),el=document.getElementById('agent');if(o&&el)el.innerHTML=agentHTML(o)}
+async function agNeuLaden(){const a=await api('GET','/verwaltung/agenten');if(a.ok){AG=a.agenten;AGPL=a.positivliste}renderAgent()}
+async function agAnlegen(oid){const n=document.getElementById('ag-name').value.trim();if(!n){document.getElementById('ag-name').focus();return}
+  const r=await api('POST',`/verwaltung/optiker/${oid}/agenten`,{name:n});if(!r.ok){flash=['warn',r.fehler];render();return}
+  agNeu=false;agSchl={id:r.id,schluessel:r.schluessel};await agNeuLaden()}
+async function agNeuerSchluessel(id){if(agArm!=='s'+id){agArm='s'+id;renderAgent();return}agArm=null;
+  const r=await api('POST',`/verwaltung/agenten/${id}/schluessel`,{});if(!r.ok){flash=['warn',r.fehler];render();return}agSchl={id,schluessel:r.schluessel};await agNeuLaden()}
+async function agSperren(id,aktiv){if(!aktiv&&agArm!=='g'+id){agArm='g'+id;renderAgent();return}agArm=null;
+  const r=await api('PATCH',`/verwaltung/agenten/${id}`,{aktiv});if(!r.ok){flash=['warn',r.fehler];render();return}await agNeuLaden()}
+async function agZuordSpeichern(){const z=agZuord.zeilen.filter(x=>x.nummer);
+  if(z.some(x=>!/^[A-Za-z0-9_-]{1,20}$/.test(x.nummer))){flash=['warn','Filialnummern nur aus Buchstaben, Ziffern, - und _ (höchstens 20 Zeichen).'];render();return}
+  const r=await api('PATCH',`/verwaltung/agenten/${agZuord.id}`,{filialen:z});if(!r.ok){flash=['warn',r.fehler];render();return}agZuord=null;flash=['ok','Filialnummern gespeichert.'];render();await agNeuLaden()}
+async function agPruefen(id){const r=await api('POST',`/verwaltung/agenten/${id}/pruefen`,{});if(!r.ok){flash=['warn',r.fehler];render();return}
+  flash=['ok','Prüfauftrag geschickt – das Ergebnis erscheint in wenigen Sekunden.'];render();setTimeout(agNeuLaden,3000);setTimeout(agNeuLaden,8000)}
+async function agKopieren(){try{await navigator.clipboard.writeText(agSchl.schluessel);flash=['ok','Schlüssel kopiert.']}catch(e){flash=['warn','Kopieren nicht möglich – bitte markieren und kopieren.']}render()}
 async function supportOeffnen(id){const r=await api('POST',`/verwaltung/optiker/${id}/support`,{});if(!r.ok){flash=['warn',r.fehler];await laden();render();return}location.href='/dashboard/'}
 const filWeg=()=>{const o=opt(sel);const ids=filEdit.filter(f=>f.id).map(f=>f.id);return o.filialen.filter(f=>!ids.includes(f.id)).map(f=>f.name)};
 async function saveFil(){
@@ -792,7 +851,7 @@ const HASH={'#tarife':'tarife','#rechnungen':'rechnungen','#firma':'firma','#kun
   ICH=ich.benutzer;document.getElementById('wer').textContent=ICH.name;
   await laden();renderAll();
   // Neue Demo-Anfragen usw. sehen, wenn man zurück in den Tab kommt
-  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!document.querySelector('#app input:focus,#app textarea:focus')&&!newOpt&&!leadEdit&&!filEdit&&!invite&&!tarifNeu){await laden();renderAll()}});
+  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!document.querySelector('#app input:focus,#app textarea:focus')&&!newOpt&&!leadEdit&&!filEdit&&!invite&&!tarifNeu&&!agZuord&&!agNeu&&!agSchl){await laden();renderAll()}});
 })();
 </script>
 <!-- ===== Runde 3: Glas-Dropdowns ===== -->
