@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.6">
+<meta name="version" content="Verwaltung v1.7">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -298,7 +298,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.6 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.7 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -388,7 +388,7 @@ function render(){
   <div id="detail"></div>`;
   if(sel)renderDetail();
 }
-function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNeu=false;agSchl=null;agZuord=null;agArm=null;agOffen=null;render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNeu=false;agSchl=null;agZuord=null;agArm=null;agOffen=null;agLauf={};render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---- Detail: Filialen und Zugänge ---- */
 let filEdit=null, filArm=false, invite=false, zArm=null;
@@ -431,10 +431,11 @@ function renderDetail(){
 }
 
 /* ---- v1.6: Kundenprogramm-Agent (Sync-Agent Stufe A – keine Kundendaten, nur Verbindung und Dateiprüfung) ---- */
-let agNeu=false, agSchl=null, agZuord=null, agArm=null, agOffen=null;
+let agNeu=false, agSchl=null, agZuord=null, agArm=null, agOffen=null, agLauf={}; /* v1.7: agLauf[id] = 'prueft' | Zeitpunkt, ab dem der Agent nicht geantwortet hat */
+const agStumm=a=>typeof agLauf[a.id]==='number'&&!(a.letzter_kontakt&&new Date(a.letzter_kontakt)>agLauf[a.id]);
 const vorZeit=d=>{if(!d)return 'noch nie';const m=Math.round((Date.now()-new Date(d))/60000);return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:fmtDZ(d)};
 function agStatus(a){if(!a.aktiv)return '<span class="badge b-mute">Gesperrt</span>';if(!a.letzter_kontakt)return '<span class="badge b-warn">Noch nie verbunden</span>';
-  const dat=a.pruefung&&a.pruefung.some(d=>!d.ok);return (a.verbunden?'<span class="badge b-ok">Verbunden</span>':'<span class="badge b-warn">Keine Verbindung</span>')+(dat?' <span class="badge b-warn">Dateien prüfen</span>':'')}
+  const dat=a.pruefung&&a.pruefung.some(d=>!d.ok);return (agStumm(a)?'<span class="badge b-warn">Antwortet nicht</span>':a.verbunden?'<span class="badge b-ok">Verbunden</span>':'<span class="badge b-warn">Keine Verbindung</span>')+(dat?' <span class="badge b-warn">Dateien prüfen</span>':'')}
 function agentHTML(o){
   const L=AG.filter(a=>a.optiker_id===o.id), fil=id=>(o.filialen.find(f=>f.id===id)||{}).name||'?';
   const neu=agNeu?`<div class="zuord" style="margin-top:10px"><input class="txt" id="ag-name" style="max-width:none;flex:1 1 220px" placeholder="z. B. Server im Geschäft" aria-label="Name des Agenten" maxlength="80">
@@ -450,7 +451,7 @@ function agentHTML(o){
         ${a.pruefung?`<div class="dat">${a.pruefung.map(d=>`<span class="badge ${d.ok?'b-ok':'b-warn'}" title="${esc(d.fehler||'')}${d.fehlendeFelder?': '+esc(d.fehlendeFelder.join(', ')):''}">${esc(d.name)}${d.ok?'':' – '+esc(d.fehler||'Fehler')}</span>`).join('')}</div><span>geprüft ${vorZeit(a.pruefung_zeit)}</span>`:''}
         ${agZuord&&agZuord.id===a.id?agZuordHTML(o):''}
         ${agOffen===a.id?`<div style="margin-top:8px">${a.kontakte.length?a.kontakte.map(k=>`<span>${fmtDZ(k.zeit)} · ${esc(k.ereignis)}${k.version?' · '+esc(k.version):''} · ${k.ok?'ok':'<b style="color:var(--warn)">Fehler</b>'}</span>`).join(''):'<span>Noch keine Kontakte.</span>'}</div>`:''}</div>
-      <div class="acts">${a.aktiv?`<button class="btn sm" onclick="agPruefen(${a.id})" ${a.verbunden?'':'disabled title="Agent ist gerade nicht verbunden"'}>Jetzt prüfen</button>`:''}
+      <div class="acts">${a.aktiv?`<button class="btn sm" onclick="agPruefen(${a.id})" ${agLauf[a.id]==='prueft'?'disabled':a.verbunden?'':'disabled title="Agent ist gerade nicht verbunden"'}>${agLauf[a.id]==='prueft'?'Prüft …':'Jetzt prüfen'}</button>`:''}
         <button class="btn sm" onclick="agOffen=agOffen===${a.id}?null:${a.id};renderAgent()">${agOffen===a.id?'Protokoll ausblenden':'Protokoll'}</button>
         <button class="btn sm" onclick="agZuord={id:${a.id},zeilen:AG.find(x=>x.id===${a.id}).filialen.map(f=>({...f}))};if(!agZuord.zeilen.length)agZuord.zeilen.push({nummer:'',filiale_id:${o.filialen[0]?o.filialen[0].id:0}});renderAgent()">Filialnummern</button>
         <button class="btn sm" onclick="agNeuerSchluessel(${a.id})">${agArm==='s'+a.id?'Wirklich? Alter Schlüssel gilt sofort nicht mehr':'Neuer Schlüssel'}</button>
@@ -476,8 +477,18 @@ async function agSperren(id,aktiv){if(!aktiv&&agArm!=='g'+id){agArm='g'+id;rende
 async function agZuordSpeichern(){const z=agZuord.zeilen.filter(x=>x.nummer);
   if(z.some(x=>!/^[A-Za-z0-9_-]{1,20}$/.test(x.nummer))){flash=['warn','Filialnummern nur aus Buchstaben, Ziffern, - und _ (höchstens 20 Zeichen).'];render();return}
   const r=await api('PATCH',`/verwaltung/agenten/${agZuord.id}`,{filialen:z});if(!r.ok){flash=['warn',r.fehler];render();return}agZuord=null;flash=['ok','Filialnummern gespeichert.'];render();await agNeuLaden()}
-async function agPruefen(id){const r=await api('POST',`/verwaltung/agenten/${id}/pruefen`,{});if(!r.ok){flash=['warn',r.fehler];render();return}
-  flash=['ok','Prüfauftrag geschickt – das Ergebnis erscheint in wenigen Sekunden.'];render();setTimeout(agNeuLaden,3000);setTimeout(agNeuLaden,8000)}
+/* v1.7: auf das Ergebnis warten; ein verbundener Agent holt den Auftrag sofort ab (Long-Polling) – nach 40 s ohne Antwort „nicht erreichbar“ */
+async function agPruefen(id){if(agLauf[id]==='prueft')return;const start=Date.now(),o0=sel;
+  const r=await api('POST',`/verwaltung/agenten/${id}/pruefen`,{});if(!r.ok){flash=['warn',r.fehler];render();return}
+  agLauf[id]='prueft';flash=['ok','Prüfauftrag geschickt – warte auf den Agenten …'];render();
+  let s=null;while(Date.now()-start<40000&&sel===o0){await new Promise(f=>setTimeout(f,2000));
+    const t=await api('GET',`/verwaltung/agenten/${id}/auftraege/${r.auftrag}`);if(t.ok){s=t;if(t.erledigt)break}}
+  if(sel!==o0){if(agLauf[id]==='prueft')delete agLauf[id];return}
+  const name=(AG.find(x=>x.id===id)||{}).name||'Agent';
+  if(s&&s.erledigt){delete agLauf[id];flash=s.erfolgreich?['ok',`Prüfung erledigt – „${name}“ hat geantwortet.`]:['warn',`„${name}“ hat geantwortet, die Prüfung ist aber fehlgeschlagen – bitte Protokoll ansehen.`]}
+  else{agLauf[id]=start;flash=['warn',s&&s.abgeholt?`„${name}“ hat den Auftrag abgeholt, aber nach 40 Sekunden noch kein Ergebnis gemeldet.`
+    :`„${name}“ antwortet nicht und ist gerade nicht erreichbar (Dienst gestoppt, Rechner aus oder keine Internetverbindung). Der Auftrag bleibt offen und wird erledigt, sobald sich der Agent wieder meldet.`]}
+  await agNeuLaden();render()}
 async function agKopieren(){try{await navigator.clipboard.writeText(agSchl.schluessel);flash=['ok','Schlüssel kopiert.']}catch(e){flash=['warn','Kopieren nicht möglich – bitte markieren und kopieren.']}render()}
 async function supportOeffnen(id){const r=await api('POST',`/verwaltung/optiker/${id}/support`,{});if(!r.ok){flash=['warn',r.fehler];await laden();render();return}location.href='/dashboard/'}
 const filWeg=()=>{const o=opt(sel);const ids=filEdit.filter(f=>f.id).map(f=>f.id);return o.filialen.filter(f=>!ids.includes(f.id)).map(f=>f.name)};
