@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.7">
+<meta name="version" content="Verwaltung v1.8">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -278,6 +278,8 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 .agent .arow .grow span:not(.badge){display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .agent .key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;user-select:all}
 .agent .dat{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.agent .upd{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.agent .upd .zuord{margin:6px 0 0;align-items:center}.agent .upd select,.agent .arow .uz select{flex:0 1 240px;min-width:0}
+.agent .arow .uz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--muted)}
 .agent .zuord{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.agent .zuord input{max-width:120px}.agent .zuord select{flex:1 1 160px;min-width:0}
 .supzug{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
 .wer{font-size:14px;font-weight:700;color:var(--muted);text-decoration:none;margin-right:6px;white-space:nowrap}.wer:hover{color:var(--ink)}
@@ -298,7 +300,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.7 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.8 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -319,8 +321,8 @@ async function api(method,pfad,daten){
     return Object.assign({},j,{status:r.status,ok:r.ok&&j.ok!==false,fehler:j.fehler||(r.ok?'':'Das hat nicht geklappt ('+r.status+').')});
   }catch(e){return {ok:false,status:0,fehler:'Keine Verbindung zum Server.'}}
 }
-let D={optiker:[],firma:{},interessenten:[],anfragen:[],tarife:[]}, ICH=null, AG=[], AGPL={dateien:0};
-async function laden(){const [r,a]=await Promise.all([api('GET','/verwaltung/daten'),api('GET','/verwaltung/agenten')]);if(r.ok)D=r;else flash=['warn','Daten konnten nicht geladen werden: '+r.fehler];if(a.ok){AG=a.agenten;AGPL=a.positivliste}return r.ok}
+let D={optiker:[],firma:{},interessenten:[],anfragen:[],tarife:[]}, ICH=null, AG=[], AGPL={dateien:0}, AGV=[], AGVA=null;
+async function laden(){const [r,a]=await Promise.all([api('GET','/verwaltung/daten'),api('GET','/verwaltung/agenten')]);if(r.ok)D=r;else flash=['warn','Daten konnten nicht geladen werden: '+r.fehler];if(a.ok){AG=a.agenten;AGPL=a.positivliste;AGV=a.versionen||[];AGVA=a.versionAlle||null}return r.ok}
 /** Änderung schicken, bei Erfolg neu laden; Fehler oben anzeigen. */
 async function aendern(method,pfad,daten,okText){
   const r=await api(method,pfad,daten);
@@ -388,7 +390,7 @@ function render(){
   <div id="detail"></div>`;
   if(sel)renderDetail();
 }
-function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNeu=false;agSchl=null;agZuord=null;agArm=null;agOffen=null;agLauf={};render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNeu=false;agSchl=null;agZuord=null;agArm=null;agOffen=null;agLauf={};agVAWahl=null;render();if(sel)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---- Detail: Filialen und Zugänge ---- */
 let filEdit=null, filArm=false, invite=false, zArm=null;
@@ -436,6 +438,29 @@ const agStumm=a=>typeof agLauf[a.id]==='number'&&!(a.letzter_kontakt&&new Date(a
 const vorZeit=d=>{if(!d)return 'noch nie';const m=Math.round((Date.now()-new Date(d))/60000);return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:fmtDZ(d)};
 function agStatus(a){if(!a.aktiv)return '<span class="badge b-mute">Gesperrt</span>';if(!a.letzter_kontakt)return '<span class="badge b-warn">Noch nie verbunden</span>';
   const dat=a.pruefung&&a.pruefung.some(d=>!d.ok);return (agStumm(a)?'<span class="badge b-warn">Antwortet nicht</span>':a.verbunden?'<span class="badge b-ok">Verbunden</span>':'<span class="badge b-warn">Keine Verbindung</span>')+(dat?' <span class="badge b-warn">Dateien prüfen</span>':'')}
+/* v1.8: Updates – signierte Versionen am Server, Freigabe „für alle“ oder je Agent; Agent ab 0.2.0 aktualisiert sich selbst */
+let agVAWahl=null;
+const vgl=(a,b)=>{const x=String(a).split(/[.-]/).map(Number),y=String(b).split(/[.-]/).map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0);return 0};
+const agZiel=a=>a.ziel_version||AGVA;
+function agUpdBadge(a){const z=agZiel(a);if(!z||!a.version||z===a.version)return '';
+  if((a.update_fehler||[]).includes(z))return ` <span class="badge b-warn" title="Der Agent ist auf die vorige Version zurückgegangen">Update ${esc(z)} fehlgeschlagen</span>`;
+  if(vgl(a.version,'0.2.0')<0)return ` <span class="badge b-warn" title="Versionen vor 0.2.0 können sich nicht selbst aktualisieren">Update ${esc(z)}: einmal von Hand tauschen</span>`;
+  return ` <span class="badge b-pilot">Update auf ${esc(z)} ausstehend</span>`}
+function agUpdHTML(){const im={};AG.filter(a=>a.version).forEach(a=>im[a.version]=(im[a.version]||0)+1);
+  const w=agVAWahl===null?(AGVA||''):agVAWahl;
+  return `<div class="upd"><b>Updates</b> <span class="sub" style="display:inline">· gilt für alle Agenten aller Optiker ohne eigene Version</span>
+    ${AGV.length?`<div class="zuord"><select class="txt" id="ag-va" aria-label="Version für alle" onchange="agVAWahl=this.value;renderAgent()">
+      <option value="" ${w===''?'selected':''}>Keine automatische Verteilung</option>${AGV.map(v=>`<option value="${esc(v.version)}" ${w===v.version?'selected':''}>Version ${esc(v.version)} für alle</option>`).join('')}</select>
+      ${w!==(AGVA||'')?`<button class="btn sm pri" onclick="agVersionAlle()">${w?'Wirklich für alle freigeben?':'Verteilung anhalten'}</button><button class="btn sm" onclick="agVAWahl=null;renderAgent()">Abbrechen</button>`:''}</div>`
+      :'<div class="sub" style="margin-top:4px">Noch keine Version am Server (Ordner <code>agent-updates</code>).</div>'}
+    <div class="sub" style="margin-top:6px">Im Einsatz: ${Object.keys(im).length?Object.entries(im).sort((a,b)=>vgl(b[0],a[0])).map(([v,n])=>esc(v)+' ('+n+')').join(' · '):'–'}${AGV.length?' · am Server: '+AGV.map(v=>esc(v.version)).join(', '):''}</div></div>`}
+function agZielHTML(a){if(!AGV.length&&!a.ziel_version)return '';
+  return `<div class="uz">Update:<select class="txt" aria-label="Update-Version für ${esc(a.name)}" onchange="agZielSetzen(${a.id},this.value)">
+    <option value="" ${a.ziel_version?'':'selected'}>wie alle (${AGVA?esc(AGVA):'keine'})</option>${AGV.map(v=>`<option value="${esc(v.version)}" ${a.ziel_version===v.version?'selected':''}>nur dieser: ${esc(v.version)}</option>`).join('')}</select></div>`}
+async function agVersionAlle(){const v=agVAWahl||null;const r=await api('PUT','/verwaltung/agent-version-alle',{version:v});agVAWahl=null;
+  flash=r.ok?['ok',v?`Version ${v} für alle freigegeben – die Agenten holen sie sich bei der nächsten Meldung (spätestens 15 Min.).`:'Automatische Verteilung angehalten.']:['warn',r.fehler];render();await agNeuLaden()}
+async function agZielSetzen(id,v){const r=await api('PATCH',`/verwaltung/agenten/${id}`,{ziel_version:v||null});
+  flash=r.ok?['ok',v?`Version ${v} für diesen Agenten freigegeben.`:'Agent folgt wieder der Version für alle.']:['warn',r.fehler];render();await agNeuLaden()}
 function agentHTML(o){
   const L=AG.filter(a=>a.optiker_id===o.id), fil=id=>(o.filialen.find(f=>f.id===id)||{}).name||'?';
   const neu=agNeu?`<div class="zuord" style="margin-top:10px"><input class="txt" id="ag-name" style="max-width:none;flex:1 1 220px" placeholder="z. B. Server im Geschäft" aria-label="Name des Agenten" maxlength="80">
@@ -445,10 +470,12 @@ function agentHTML(o){
     <div class="sub">Programm beim Optiker, das das Kundenprogramm nur lesend anbindet und sich nur ausgehend mit OptiApp verbindet. Derzeit werden keine Kundendaten übertragen – nur Verbindung und ob die Dateien lesbar sind.${AGPL.dateien?'':' <b>Am Server ist noch keine Dateiliste (Positivliste) hinterlegt.</b>'}</div>
     ${agSchl&&L.some(a=>a.id===agSchl.id)?`<div class="flash" role="status" style="margin-top:12px"><b>Schlüssel für „${esc(L.find(a=>a.id===agSchl.id).name)}“</b> – wird nur jetzt angezeigt. In die Datei <code>optiapp-agent.json</code> beim Optiker eintragen, nirgends sonst speichern.
       <div class="key" id="ag-key">${esc(agSchl.schluessel)}</div><div class="acts" style="justify-content:flex-start"><button class="btn sm" onclick="agKopieren()">Kopieren</button><button class="btn sm" onclick="agSchl=null;renderAgent()">Fertig, ausblenden</button></div></div>`:''}
-    ${L.length?L.map(a=>`<div class="arow"><div class="grow"><b>${esc(a.name)}</b> ${agStatus(a)}
+    ${agUpdHTML()}
+    ${L.length?L.map(a=>`<div class="arow"><div class="grow"><b>${esc(a.name)}</b> ${agStatus(a)}${agUpdBadge(a)}
         <span>Schlüssel ${esc(a.schluessel_anfang)}… · letzter Kontakt ${vorZeit(a.letzter_kontakt)}${a.version?' · Version '+esc(a.version):''}${a.system?' · '+esc(a.system):''}</span>
         <span>Filialnummern: ${a.filialen.length?a.filialen.map(f=>esc(f.nummer)+' → '+esc(fil(f.filiale_id))).join(', '):'noch keine zugeordnet'}</span>
         ${a.pruefung?`<div class="dat">${a.pruefung.map(d=>`<span class="badge ${d.ok?'b-ok':'b-warn'}" title="${esc(d.fehler||'')}${d.fehlendeFelder?': '+esc(d.fehlendeFelder.join(', ')):''}">${esc(d.name)}${d.ok?'':' – '+esc(d.fehler||'Fehler')}</span>`).join('')}</div><span>geprüft ${vorZeit(a.pruefung_zeit)}</span>`:''}
+        ${agZielHTML(a)}
         ${agZuord&&agZuord.id===a.id?agZuordHTML(o):''}
         ${agOffen===a.id?`<div style="margin-top:8px">${a.kontakte.length?a.kontakte.map(k=>`<span>${fmtDZ(k.zeit)} · ${esc(k.ereignis)}${k.version?' · '+esc(k.version):''} · ${k.ok?'ok':'<b style="color:var(--warn)">Fehler</b>'}</span>`).join(''):'<span>Noch keine Kontakte.</span>'}</div>`:''}</div>
       <div class="acts">${a.aktiv?`<button class="btn sm" onclick="agPruefen(${a.id})" ${agLauf[a.id]==='prueft'?'disabled':a.verbunden?'':'disabled title="Agent ist gerade nicht verbunden"'}>${agLauf[a.id]==='prueft'?'Prüft …':'Jetzt prüfen'}</button>`:''}
@@ -466,7 +493,7 @@ function agZuordHTML(o){return `<div style="margin-top:10px"><span style="margin
   <div class="acts" style="justify-content:flex-start"><button class="btn sm" onclick="agZuord.zeilen.push({nummer:'',filiale_id:${o.filialen[0]?o.filialen[0].id:0}});renderAgent()">+ Nummer</button>
     <button class="btn sm pri" onclick="agZuordSpeichern()">Speichern</button><button class="btn sm" onclick="agZuord=null;renderAgent()">Abbrechen</button></div></div>`}
 function renderAgent(){const o=opt(sel),el=document.getElementById('agent');if(o&&el)el.innerHTML=agentHTML(o)}
-async function agNeuLaden(){const a=await api('GET','/verwaltung/agenten');if(a.ok){AG=a.agenten;AGPL=a.positivliste}renderAgent()}
+async function agNeuLaden(){const a=await api('GET','/verwaltung/agenten');if(a.ok){AG=a.agenten;AGPL=a.positivliste;AGV=a.versionen||[];AGVA=a.versionAlle||null}renderAgent()}
 async function agAnlegen(oid){const n=document.getElementById('ag-name').value.trim();if(!n){document.getElementById('ag-name').focus();return}
   const r=await api('POST',`/verwaltung/optiker/${oid}/agenten`,{name:n});if(!r.ok){flash=['warn',r.fehler];render();return}
   agNeu=false;agSchl={id:r.id,schluessel:r.schluessel};await agNeuLaden()}
