@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Website v1.6">
+<meta name="version" content="Website v1.8">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-web',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -98,7 +98,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </svg></span><span class="grow"></span><a href="rechtliches.html#impressum">Impressum</a><a href="rechtliches.html#datenschutz">Datenschutz</a></div></footer>
 <script src="konto.js"></script>
 <script>
-const ROLLE={admin:'Admin (OptiApp)',inhaber:'Inhaber/in',mitarbeiter:'Mitarbeiter/in'};
+const ROLLE={admin:'Admin (OptiApp)',inhaber:'Inhaber/in',filialleiter:'Filialleiter/in',mitarbeiter:'Mitarbeiter/in'};
 async function laden(){
   const r=await api('/auth/ich');
   if(!r.ok)return location.replace('login.html');

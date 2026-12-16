@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="App v1.3">
+<meta name="version" content="App v1.4">
 <script>/* Hell/Dunkel: Einstellung am Gerät, Standard Systemeinstellung */
 (function(){var mq=matchMedia('(prefers-color-scheme: dark)');
 window.gtApply=function(t){window.__gtT=t||'system';var r=(__gtT==='light'||__gtT==='dark')?__gtT:(mq.matches?'dark':'light');
@@ -713,7 +713,7 @@ h2,.card b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 
 <script>
 /* ===================== OptiApp Kunden-App v1.0 – Phase 1 (echte Daten, noch ohne Gesundheitsdaten) ===================== */
-const VERSION='App v1.3';
+const VERSION='App v1.4';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 const DAYN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
@@ -754,16 +754,21 @@ function setAkt(id){AKT=id;try{localStorage.setItem('optiapp-app-akt',id)}catch(
 
 /* ======== Öffnungszeiten ======== */
 const zeitTxt=z=>z.map(x=>x[0]+'–'+x[1]+(x[2]?' (nur mit Termin)':'')).join(', ');
-function schliesstag(f,iso){return (f.geschlossen||[]).find(g=>g.von<=iso&&iso<=g.bis)}
+/* Schließzeiten: ohne Uhrzeit = ganztägig, mit Uhrzeit nur dieser Teil des Tages (an jedem Tag des Zeitraums) */
+const schliesst=(f,iso)=>(f.geschlossen||[]).filter(g=>g.von<=iso&&iso<=g.bis);
+const schliesstag=(f,iso)=>schliesst(f,iso).find(g=>!g.von_zeit);
+/* Öffnungszeiten an einem Tag abzüglich der Schließzeiten */
+function offenAm(f,iso){if(schliesstag(f,iso))return [];
+  return schliesst(f,iso).reduce((zz,g)=>zz.flatMap(z=>z[1]<=g.von_zeit||g.bis_zeit<=z[0]?[z]:[[z[0],g.von_zeit,z[2]],[g.bis_zeit,z[1],z[2]]].filter(x=>x[0]<x[1])),(f.oeffnungszeiten||[])[(new Date(iso+'T12:00').getDay()+6)%7]||[])}
 function offenStatus(f){
   if(!f)return {o:false,t:''};
   const jetzt=new Date(),iso=isoTag(jetzt),hm=pad(jetzt.getHours())+':'+pad(jetzt.getMinutes());
   const g=schliesstag(f,iso);if(g)return {o:false,t:'Heute geschlossen'+(g.grund?' – '+g.grund:'')};
-  const z=(f.oeffnungszeiten||[])[(jetzt.getDay()+6)%7]||[];
+  const z=offenAm(f,iso);
   const jetztOffen=z.find(x=>x[0]<=hm&&hm<x[1]);
   if(jetztOffen)return {o:true,t:'Jetzt geöffnet bis '+jetztOffen[1]+' Uhr'+(jetztOffen[2]?' (nur mit Termin)':'')};
   const spaeter=z.find(x=>x[0]>hm);if(spaeter)return {o:false,t:'Geschlossen · öffnet heute um '+spaeter[0]+' Uhr'};
-  for(let i=1;i<=14;i++){const d=new Date();d.setDate(d.getDate()+i);if(schliesstag(f,isoTag(d)))continue;const zz=(f.oeffnungszeiten||[])[(d.getDay()+6)%7]||[];
+  for(let i=1;i<=14;i++){const d=new Date();d.setDate(d.getDate()+i);const zz=offenAm(f,isoTag(d));
     if(zz.length)return {o:false,t:'Geschlossen · öffnet '+(i===1?'morgen':DAYN[(d.getDay()+6)%7])+' um '+zz[0][0]+' Uhr'}}
   return {o:false,t:'Derzeit geschlossen'};
 }
@@ -840,7 +845,7 @@ function renderStore(){
     </div>
     <h2>Öffnungszeiten</h2>
     <div class="card"><div class="hours">${DAYN.map((d,i)=>{const z=(f.oeffnungszeiten||[])[i]||[];return `<span class="${i===td?'today':''}">${d}</span><span class="${i===td?'today':''}" style="text-align:right">${z.length?esc(zeitTxt(z)):'geschlossen'}</span>`}).join('')}</div>
-      ${kommend.length?`<p class="muted-s" style="margin-top:14px;font-weight:700">Geschlossen</p>${kommend.map(g=>`<p class="muted-s">${fmtDatum(g.von,{weekday:'short',day:'2-digit',month:'2-digit'})}${g.bis!==g.von?' – '+fmtDatum(g.bis,{weekday:'short',day:'2-digit',month:'2-digit'}):''}${g.grund?' · '+esc(g.grund):''}</p>`).join('')}`:''}
+      ${kommend.length?`<p class="muted-s" style="margin-top:14px;font-weight:700">Geschlossen</p>${kommend.map(g=>`<p class="muted-s">${fmtDatum(g.von,{weekday:'short',day:'2-digit',month:'2-digit'})}${g.bis!==g.von?' – '+fmtDatum(g.bis,{weekday:'short',day:'2-digit',month:'2-digit'}):''}${g.von_zeit?`, ${g.von_zeit}–${g.bis_zeit} Uhr`:''}${g.grund?' · '+esc(g.grund):''}</p>`).join('')}`:''}
     </div>`;
 }
 async function stammSetzen(id){const r=await api('PATCH','/verknuepfungen/'+AKT,{filiale_id:id});if(!r.ok){toast(r.fehler);return}vk().filiale_id=id;render();toast('Stammfiliale gespeichert')}

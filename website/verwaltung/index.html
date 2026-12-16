@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="Verwaltung v1.8">
+<meta name="version" content="Verwaltung v1.9">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-admin',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -300,7 +300,7 @@ html[data-gt="light"] .txt.miss{background:rgba(245,175,40,.14)!important;border
 </div></header>
 <main class="main" id="app"></main>
 <div class="modal" id="modal" hidden onclick="if(event.target===this)closeInv()"><div class="mwrap"><div class="mbar"><span class="hint" id="mHint" style="flex:1;align-self:center"></span><span id="mbarBtns" style="display:flex;gap:8px"></span></div><div id="invDoc"></div></div></div>
-<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.8 · intern, nur für OptiApp</p>
+<p class="ver" style="text-align:center;font-size:12px;color:var(--muted);margin:8px 0 24px">Verwaltung v1.9 · intern, nur für OptiApp</p>
 <script>
 /* OptiApp-Verwaltung v1.1 (intern, nur Admins). Alle Daten kommen vom Backend (/api/verwaltung, /api/konten);
    im Browser wird nichts gespeichert. Rechte prüft der Server – diese Seite zeigt nur an. */
@@ -394,7 +394,7 @@ function pick(id){sel=sel===id?null:id;filEdit=null;invite=false;flash=null;agNe
 
 /* ---- Detail: Filialen und Zugänge ---- */
 let filEdit=null, filArm=false, invite=false, zArm=null;
-const ROLLE={inhaber:'Inhaber/in',mitarbeiter:'Mitarbeiter/in'};
+const ROLLE={inhaber:'Inhaber/in',filialleiter:'Filialleiter/in',mitarbeiter:'Mitarbeiter/in'};
 function zStatus(z){if(!z.aktiv)return '<span class="badge b-mute">Gesperrt</span>';if(z.eingeladen)return '<span class="badge b-warn">Eingeladen</span>';return `<span class="badge b-ok">Aktiv</span>${z.zwei_faktor?' <span class="badge b-pilot">2FA</span>':''}`}
 function renderDetail(){
   const o=opt(sel);if(!o){sel=null;return}
@@ -403,11 +403,11 @@ function renderDetail(){
       <button class="btn sm" type="button" onclick="filEdit.splice(${i},1);filArm=false;renderDetail()" ${filEdit.length<2?'disabled':''} aria-label="Filiale entfernen">Entfernen</button></div>`).join('')}</div>
       <div class="acts" style="justify-content:flex-start;margin-top:6px"><button class="btn sm" type="button" onclick="filEdit.push({name:''});renderDetail();document.getElementById('fil-'+(filEdit.length-1)).focus()">+ Filiale</button>
       <button class="btn sm pri" type="button" onclick="saveFil()">${filArm?'Wirklich speichern? '+filWeg().map(esc).join(', ')+' wird gelöscht':'Speichern'}</button><button class="btn sm" type="button" onclick="filEdit=null;filArm=false;renderDetail()">Abbrechen</button></div>`
-    :`<ul class="stores">${o.filialen.map(f=>`<li><span>${esc(f.name)}</span><b>${o.zugaenge.filter(z=>z.rolle==='mitarbeiter'&&z.filialen.includes(f.id)).length} Mitarbeiter</b></li>`).join('')}</ul>
+    :`<ul class="stores">${o.filialen.map(f=>`<li><span>${esc(f.name)}</span><b>${o.zugaenge.filter(z=>z.rolle!=='inhaber'&&z.filialen.includes(f.id)).length} im Team</b></li>`).join('')}</ul>
       <button class="btn sm" style="margin-top:8px" onclick="filEdit=opt(sel).filialen.map(f=>({id:f.id,name:f.name}));renderDetail()">Filialen bearbeiten</button>`;
-  const invHTML=invite?`<div class="card newopt" style="margin-top:12px"><h2 style="font-size:17px">Zugang einladen</h2><div class="sub">Die Person bekommt eine Mail mit einem Link (72 Stunden gültig) und legt ihr Passwort selbst fest. Inhaber müssen zusätzlich die Zwei-Faktor-Anmeldung einrichten.</div>
+  const invHTML=invite?`<div class="card newopt" style="margin-top:12px"><h2 style="font-size:17px">Zugang einladen</h2><div class="sub">Die Person bekommt eine Mail mit einem Link (72 Stunden gültig) und legt ihr Passwort selbst fest. Inhaber und Filialleiter müssen zusätzlich die Zwei-Faktor-Anmeldung einrichten.</div>
       <div class="ff3"><div><label for="iv-name">Name *</label><input class="txt" id="iv-name" autocomplete="off"></div><div><label for="iv-email">E-Mail *</label><input class="txt" id="iv-email" type="email" autocomplete="off"></div>
-      <div><label for="iv-rolle">Rolle</label><select class="txt" id="iv-rolle" onchange="document.getElementById('iv-fil').hidden=this.value!=='mitarbeiter'"><option value="inhaber">Inhaber/in (sieht alle Filialen)</option><option value="mitarbeiter">Mitarbeiter/in</option></select></div>
+      <div><label for="iv-rolle">Rolle</label><select class="txt" id="iv-rolle" onchange="document.getElementById('iv-fil').hidden=this.value==='inhaber'"><option value="inhaber">Inhaber/in (sieht alle Filialen)</option><option value="filialleiter">Filialleiter/in</option><option value="mitarbeiter">Mitarbeiter/in</option></select></div>
       <div class="wide3" id="iv-fil" hidden><label>Filialen *</label><div style="display:flex;gap:14px;flex-wrap:wrap">${o.filialen.map(f=>`<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" value="${f.id}" class="iv-f"> ${esc(f.name)}</label>`).join('')}</div></div></div>
       <p class="hint" id="iv-err" role="alert" style="color:var(--warn);font-weight:700;margin:10px 0 0"></p>
       <div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" id="iv-btn" onclick="sendInvite()">Einladung senden</button><button class="btn" onclick="invite=false;renderDetail()">Abbrechen</button></div></div>`:'';
@@ -420,7 +420,7 @@ function renderDetail(){
       <div><h2 style="font-size:17px">Filialen</h2>${filHTML}</div>
       <div><h2 style="font-size:17px">Zugänge zum Dashboard</h2>
         ${o.zugaenge.length?`<div class="tblwrap"><table class="inv"><tbody>${o.zugaenge.map(z=>`<tr>
-          <td class="name"><b>${esc(z.name)}</b><span>${esc(z.email)} · ${ROLLE[z.rolle]||esc(z.rolle)}${z.rolle==='mitarbeiter'?': '+z.filialen.map(id=>esc(fn(id))).join(', '):''}${z.letzte_anmeldung?' · zuletzt '+fmtDZ(z.letzte_anmeldung):''}</span></td>
+          <td class="name"><b>${esc(z.name)}</b><span>${esc(z.email)} · ${ROLLE[z.rolle]||esc(z.rolle)}${z.rolle!=='inhaber'?': '+z.filialen.map(id=>esc(fn(id))).join(', '):''}${z.letzte_anmeldung?' · zuletzt '+fmtDZ(z.letzte_anmeldung):''}</span></td>
           <td>${zStatus(z)}</td>
           <td class="num"><div class="acts">${z.aktiv&&z.eingeladen?`<button class="btn sm" onclick="resend(${z.id})">Einladung erneut senden</button>`:''}
             <button class="btn sm" onclick="sperren(${z.id},${!z.aktiv})">${z.aktiv?(zArm===z.id?'Wirklich sperren?':'Sperren'):'Entsperren'}</button></div></td></tr>`).join('')}</tbody></table></div>`
@@ -531,9 +531,9 @@ async function sendInvite(){
   const name=g('iv-name'), email=g('iv-email'), rolle=g('iv-rolle'), filialen=[...document.querySelectorAll('.iv-f:checked')].map(c=>+c.value);
   if(!name)return err('Bitte den Namen angeben.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('Bitte eine gültige E-Mail-Adresse angeben.');
-  if(rolle==='mitarbeiter'&&!filialen.length)return err('Bitte mindestens eine Filiale wählen.');
+  if(rolle!=='inhaber'&&!filialen.length)return err('Bitte mindestens eine Filiale wählen.');
   const b=document.getElementById('iv-btn');b.disabled=true;
-  const r=await api('POST','/konten',{email,name,rolle,optikerId:sel,...(rolle==='mitarbeiter'?{filialen}:{})});
+  const r=await api('POST','/konten',{email,name,rolle,optikerId:sel,...(rolle!=='inhaber'?{filialen}:{})});
   if(!r.ok){b.disabled=false;return err(r.fehler)}
   flash=r.mailGesendet?['ok','Einladung an '+email+' verschickt.']:['warn',name+' ist angelegt, aber die Mail ging nicht raus. Bitte „Einladung erneut senden“.'];
   invite=false;await laden();render();

@@ -40,6 +40,7 @@ html[data-gt="light"] .top{background:rgba(255,255,255,.55)!important;border-col
 html[data-gt="light"] .nav a:hover{color:#141922;background:rgba(255,255,255,.75);border-color:rgba(20,25,34,.08)}
 html[data-gt="light"] .btn-ghost{background:rgba(255,255,255,.65)}
 html[data-gt="light"] .btn-line{background:rgba(255,255,255,.55)}
+html[data-gt="light"] .btn-line:hover{background:var(--lens)}
 html[data-gt="light"] .chart{text-shadow:none}
 html[data-gt="light"] .shot-desk,html[data-gt="light"] .shot-wide{border-color:rgba(20,25,34,.1);box-shadow:0 40px 80px -30px rgba(20,25,34,.35)}
 html[data-gt="light"] .phone{background:rgba(255,255,255,.6)!important;border-color:rgba(20,25,34,.1)}
