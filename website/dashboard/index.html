@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
-<meta name="version" content="Dashboard v1.3">
+<meta name="version" content="Dashboard v1.4">
 <script>/* Runde 4: Hell/Dunkel – Standard Systemeinstellung, nur auf diesem Gerät gespeichert */
 (function(){var K='optiapp-theme-dashboard-echt',mq=matchMedia('(prefers-color-scheme: dark)');
 function pref(){try{return localStorage.getItem(K)||'system'}catch(e){return 'system'}}
@@ -142,6 +142,20 @@ table.t tr.click{cursor:pointer} table.t tr.click:hover td{background:var(--surf
 .day.today{outline:2px solid var(--accent)}
 .appt{padding:8px 10px;border-radius:9px;background:var(--surface-2);margin-top:8px;border-left:3px solid var(--info);font-size:13px}
 .appt.past{opacity:.6;border-left-color:var(--muted)}
+/* v1.4: Online-Termine */
+#tnTz[hidden]{display:none}
+button.appt{display:block;width:100%;text-align:left;color:inherit;overflow-wrap:anywhere}
+button.appt:hover{filter:brightness(1.12)}
+.appt.angefragt{border-left-color:var(--accent);background:var(--accent-soft)}
+.appt.vorschlag{border-left-color:var(--warn);background:var(--warn-soft)}
+.appt.bestaetigt{border-left-color:var(--ok)}
+.appt.sperre{border-left-color:var(--muted);color:var(--muted);border-left-style:dashed}
+.appt.storniert{opacity:.55;border-left-color:var(--danger)}.appt.storniert b{text-decoration:line-through}
+.tkopf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 12px}
+.tkopf .seg{display:inline-flex}
+.days.einzeln{grid-template-columns:1fr}
+.tanl{display:flex;flex-wrap:wrap;gap:6px 16px}.tanl label{display:flex;gap:7px;align-items:center;font-weight:500}
+.li.anfr{flex-wrap:wrap}.li.anfr .grow{min-width:200px}
 /* Kunden */
 .cust{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
 .rx{width:100%;border-collapse:collapse;margin-top:6px}
@@ -343,7 +357,7 @@ html[data-gt="light"] .modal{background:rgba(20,25,34,.3)!important}
       <div id="footNormal"><a class="btn ghost sm" style="margin-top:10px;width:100%" href="/konto.html" title="Passwort ändern, Zwei-Faktor-Anmeldung">Mein Zugang</a>
       <button class="btn ghost sm" style="margin-top:6px;width:100%" onclick="logout()">Abmelden</button></div>
       <div id="footSupport" hidden><button class="btn accent sm" style="margin-top:10px;width:100%" onclick="supportBeenden()">Support beenden</button></div>
-      <div style="margin-top:10px">Dashboard v1.3</div></div>
+      <div style="margin-top:10px">Dashboard v1.4</div></div>
   </aside>
   <main>
     <div class="top">
@@ -381,7 +395,7 @@ async function api(method,pfad,daten){
 }
 
 /* ======== Zustand ======== */
-let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], KP=[], KUNDEN=[], thread=null, NACHR=[], kSuche='', kEdit=null, page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
+let ME=null, OPT=null, FIL=[], KONTEN=[], PROT=[], KP=[], KUNDEN=[], TERM=[], OFFEN=[], thread=null, NACHR=[], kSuche='', kEdit=null, page='home', setTab='stores', setFilId=null, einladenOffen=false, filEdit=null, sperrFrage=null;
 const isOwner=()=>ME&&ME.rolle==='inhaber';
 const imSupport=()=>!!(ME&&ME.support);
 const fmtZeit=t=>new Date(t).toLocaleString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -393,7 +407,7 @@ async function laden(){
   if(r.status===403){location.replace('/verwaltung/');return false} // Admins arbeiten in der Verwaltung
   if(!r.ok){V(`<div class="card"><p class="empty">${esc(r.fehler)}</p><button class="btn accent" onclick="start()">Nochmal versuchen</button></div>`);return false}
   ME=r.ich;OPT=r.optiker;FIL=r.filialen;KONTEN=r.konten||[];PROT=r.supportProtokoll||[];KP=r.kundenprogramm||[];
-  await kundenLaden();
+  await Promise.all([kundenLaden(),termineLaden()]);
   return true;
 }
 async function start(){if(await laden())render()}
@@ -409,10 +423,10 @@ const NAV=[['home','Übersicht','<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5
   ['settings','Einstellungen','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'],
   ['support','Support','<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>']];
 const OWNER_ONLY=['news','stats','settings'];
-function go(p){navToggle(false);page=p;if(p!=='inbox')thread=null;kEdit=null;einladenOffen=false;filEdit=null;sperrFrage=null;render();window.scrollTo(0,0)}
+function go(p){navToggle(false);page=p;if(p!=='inbox')thread=null;kEdit=null;einladenOffen=false;filEdit=null;sperrFrage=null;render();window.scrollTo(0,0);if(p==='appts')tGeh(tTag);else if(p==='home')termineLaden().then(()=>{if(page==='home')render()})}
 
 function navZeichnen(){
-  document.getElementById('navList').innerHTML=NAV.filter(x=>isOwner()||!OWNER_ONLY.includes(x[0])).map(x=>`<button class="nav ${page===x[0]?'on':''}" onclick="go('${x[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>${x[1]}${x[0]==='inbox'&&ungelesen()?`<span class="nbd" aria-label="${ungelesen()} ungelesen">${ungelesen()}</span>`:''}</button>`).join('');
+  document.getElementById('navList').innerHTML=NAV.filter(x=>isOwner()||!OWNER_ONLY.includes(x[0])).map(x=>`<button class="nav ${page===x[0]?'on':''}" onclick="go('${x[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[2]}</svg>${x[1]}${x[0]==='inbox'&&ungelesen()?`<span class="nbd" aria-label="${ungelesen()} ungelesen">${ungelesen()}</span>`:''}${x[0]==='appts'&&OFFEN.length?`<span class="nbd" aria-label="${OFFEN.length} offene Anfragen">${OFFEN.length}</span>`:''}</button>`).join('');
 }
 function render(){
   if(!ME)return;
@@ -430,7 +444,7 @@ function render(){
   if(imSupport())sb.innerHTML=`<span class="grow"><b>Support-Ansicht</b> – ${esc(ME.support.name)} (OptiApp) im Dashboard von ${esc(OPT.name)} · Änderungen werden protokolliert · bis ${new Date(ME.support.bis).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})} Uhr</span><button class="btn sm" onclick="supportBeenden()">Support beenden</button>`;
   document.getElementById('footNormal').hidden=imSupport();document.getElementById('footSupport').hidden=!imSupport();
   navZeichnen();
-  const v=({home:vHome,settings:vSettings,support:vSupport,inbox:vInbox,customers:vCustomers})[page];if(v)v();else vFolgt(page);
+  const v=({home:vHome,settings:vSettings,support:vSupport,inbox:vInbox,customers:vCustomers,appts:vTermine})[page];if(v)v();else vFolgt(page);
 }
 
 /* ======== Öffnungszeiten: Text ↔ Daten ======== */
@@ -466,6 +480,7 @@ function vHome(){
       <div class="card kpi" onclick="${isOwner()?"setTab='stores';go('settings')":''}"><span>Filialen</span><b>${FIL.length}</b><span>${FIL.map(f=>esc(f.name)).join(', ')}</span></div>
       ${isOwner()?`<div class="card kpi" onclick="setTab='team';go('settings')"><span>Team</span><b>${aktiv}</b><span>${offen?offen+' Einladung'+(offen>1?'en':'')+' offen':'aktive Zugänge'}</span></div>`:''}
       <div class="card kpi" onclick="go('customers')"><span>App-Kunden</span><b>${KUNDEN.length}</b><span>${ungelesen()?ungelesen()+' ungelesene Nachricht'+(ungelesen()>1?'en':''):'in der App registriert'}</span></div>
+      <div class="card kpi" onclick="go('appts')"><span>Termine heute</span><b>${TERM.filter(t=>t.tag===heute()&&t.art!=='sperre'&&t.status!=='storniert').length}</b><span>${OFFEN.length?OFFEN.length+' offene Anfrage'+(OFFEN.length>1?'n':''):'keine offenen Anfragen'}</span></div>
     </div>
     <div class="grid two" style="margin-top:16px">
       ${isOwner()?`<div class="card"><h2>Erste Schritte</h2>${offenS.length?`<p class="muted small">Damit Ihre Kunden in der App die richtigen Daten sehen.</p>`+schritte.map(s=>`<div class="li"><span class="badge ${s[0]?'b-ok':'b-warn'}">${s[0]?'✓ erledigt':'offen'}</span><span class="grow">${s[1]}</span>${s[0]?'':`<button class="btn ghost sm" onclick="${s[2]==='team'?"setTab='team';einladenOffen=true":"setTab='stores';setFilId="+s[2]};go('settings')">Erledigen</button>`}</div>`).join(''):'<p class="empty">Alles erledigt – danke!</p>'}</div>`:''}
@@ -535,14 +550,16 @@ async function antworten(){const t=document.getElementById('antwort'),text=t.val
 /* Alle 20 s nachsehen, ob Neues da ist – ohne das Eingabefeld zu überschreiben */
 async function nachsehen(){
   if(!ME||document.hidden)return;
-  const vorher=ungelesen();if(!(await kundenLaden()))return;
+  const vorher=ungelesen()+'/'+OFFEN.length,tAlt=JSON.stringify([TERM,OFFEN]);if(!(await kundenLaden()))return;
+  await termineLaden();
+  if(page==='appts'&&!modalOffen()&&JSON.stringify([TERM,OFFEN])!==tAlt)vTermine();
   if(page==='inbox'){
     document.getElementById('convList').innerHTML=convList();
     if(thread){const r=await api('GET','/dashboard/kunden/'+thread+'/nachrichten');
       if(r.ok&&r.nachrichten.length!==NACHR.length){NACHR=r.nachrichten;const ms=document.getElementById('msgs');ms.innerHTML=threadHtml();ms.scrollTop=ms.scrollHeight}
       const k=kunde(thread);if(k&&!imSupport())k.ungelesen=0;document.getElementById('convList').innerHTML=convList()}
   }
-  if(ungelesen()!==vorher)navZeichnen();
+  if(ungelesen()+'/'+OFFEN.length!==vorher)navZeichnen();
 }
 setInterval(nachsehen,20000);
 
@@ -569,11 +586,82 @@ async function kundeSpeichern(id){const nr=document.getElementById('kNr').value.
   const r=await api('PATCH','/dashboard/kunden/'+id,d);if(!r.ok){document.getElementById('kErr').textContent=r.fehler;return}
   await kundenLaden();kEdit=null;closeModal();vCustomers();toast('Gespeichert')}
 
+/* ======== Online-Termine (v1.4) ======== */
+const ANLASS={sehtest:'Sehtest',kontaktlinsen:'Kontaktlinsen-Anpassung',beratung:'Brillenberatung',reparatur:'Reparatur / Anpassung',abholung:'Abholung'};
+const plusTag=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return d.isoDay()};
+const montag=iso=>plusTag(iso,-((new Date(iso+'T12:00').getDay()+6)%7));
+let tTag=heute(),tWoche=innerWidth>760,tFil=0,tBusy=false;
+const modalOffen=()=>document.getElementById('modal').classList.contains('on');
+async function termineLaden(){const m=montag(tTag),h=heute(),z=page==='appts'?[m,plusTag(m,6)]:[h,h];
+  const r=await api('GET','/dashboard/termine?von='+z[0]+'&bis='+z[1]);if(r.ok){TERM=r.termine;OFFEN=r.offen;navZeichnen()}return r.ok}
+const tName=t=>t.art==='sperre'?(t.notiz||'Gesperrt'):t.nachname?t.vorname+' '+t.nachname:t.notiz||(t.art==='app'?'Kunde hat die App verlassen':'Termin');
+const tStatus=t=>({angefragt:['b-acc','Angefragt'],vorschlag:['b-warn','Wartet auf Kunden'],bestaetigt:['b-ok','Bestätigt'],storniert:['b-mute',t.beendet_von==='kunde'?'Vom Kunden abgesagt':'Abgesagt']})[t.status]||['b-mute',t.status];
+const tWann=t=>fmtDate(t.tag,{weekday:'long',day:'numeric',month:'long'})+', '+t.von+'–'+t.bis+' Uhr';
+const tFind=id=>TERM.find(t=>t.id===id)||OFFEN.find(t=>t.id===id);
+async function tGeh(tag){tTag=tag;if(!(await termineLaden()))toast('Termine konnten nicht geladen werden.');if(page==='appts')vTermine()}
+function tKarte(t){const s=tStatus(t),vorbei=t.tag+t.bis<heute()+new Date().toTimeString().slice(0,5);
+  return `<button class="appt ${t.art==='sperre'?'sperre':t.status} ${vorbei?'past':''}" onclick="tOeffnen(${t.id})"><b>${t.von}–${t.bis}</b> ${esc(tName(t))}${t.anlass?`<div class="muted small">${ANLASS[t.anlass]}</div>`:''}${!tFil&&FIL.length>1?`<div class="muted small">${esc(filName(t.filiale_id))}</div>`:''}${t.art!=='sperre'&&t.status!=='bestaetigt'?`<div class="small" style="font-weight:700">${s[1]}</div>`:''}</button>`}
+function vTermine(){
+  if(tFil&&!fil(tFil))tFil=0;
+  const m=montag(tTag),passt=t=>!tFil||t.filiale_id===tFil,liste=TERM.filter(passt),offen=OFFEN.filter(passt),fs=FIL.filter(f=>!tFil||f.id===tFil);
+  const zu=d=>fs.length&&fs.every(f=>(f.geschlossen||[]).some(g=>g.von<=d&&d<=g.bis)||!(f.oeffnungszeiten[(new Date(d+'T12:00').getDay()+6)%7]||[]).length);
+  const tage=tWoche?[0,1,2,3,4,5,6].map(i=>plusTag(m,i)).filter((d,i)=>i<6||!zu(d)||liste.some(t=>t.tag===d)):[tTag];
+  const aus=fs.filter(f=>f.termin_modus==='aus');
+  V(`${aus.length?`<div class="demo">Online-Termine sind ${aus.length===fs.length?'noch ausgeschaltet':'ausgeschaltet für '+esc(aus.map(f=>f.name).join(', '))}. ${isOwner()?`<a href="#" onclick="setTab='stores';setFilId=${aus[0].id};go('settings');return false">In den Einstellungen einschalten</a>`:'Einschalten kann das der Inhaber.'} Termine selbst eintragen geht trotzdem.</div>`:''}
+    ${offen.length?`<div class="card"><h2>Offene Anfragen <span class="badge b-acc">${offen.length}</span></h2>${offen.map(t=>`<div class="li anfr"><div class="grow"><b>${esc(tName(t))}</b> · ${ANLASS[t.anlass]||''}<div class="muted small">${tWann(t)}${FIL.length>1?' · '+esc(filName(t.filiale_id)):''}${t.telefon?' · '+esc(t.telefon):''}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn accent sm" onclick="tAktion(${t.id},'bestaetigen')">Bestätigen</button><button class="btn ghost sm" onclick="tZeit(${t.id})">Andere Zeit</button><button class="btn ghost sm" onclick="tFrage(${t.id},'ablehnen')">Ablehnen</button></div></div>`).join('')}
+      ${offen.some(t=>(fil(t.filiale_id)||{}).termin_extern)?'<p class="muted small" style="margin-top:8px">Bitte vor dem Bestätigen in Ihrem Kalenderprogramm nachsehen und den Termin dort eintragen.</p>':''}</div>`:''}
+    <div class="tkopf"><button class="btn ghost" aria-label="Zurück" onclick="tGeh(plusTag(tTag,${tWoche?-7:-1}))">‹</button><button class="btn ghost" onclick="tGeh(heute())">Heute</button><button class="btn ghost" aria-label="Weiter" onclick="tGeh(plusTag(tTag,${tWoche?7:1}))">›</button>
+      <b class="grow" style="min-width:170px">${tWoche?fmtDate(m,{day:'numeric',month:'long'})+' – '+fmtDate(plusTag(m,6),{day:'numeric',month:'long',year:'numeric'}):fmtDate(tTag,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
+      <div class="seg"><button class="${tWoche?'':'on'}" onclick="tWoche=false;vTermine()">Tag</button><button class="${tWoche?'on':''}" onclick="tWoche=true;vTermine()">Woche</button></div>
+      ${FIL.length>1?`<select class="input" style="width:auto" aria-label="Filiale" onchange="tFil=+this.value;vTermine()"><option value="0">Alle Filialen</option>${FIL.map(f=>`<option value="${f.id}" ${f.id===tFil?'selected':''}>${esc(f.name)}</option>`).join('')}</select>`:''}
+      <button class="btn accent" onclick="tNeu('team')">+ Termin</button><button class="btn ghost" onclick="tNeu('sperre')">Zeit sperren</button></div>
+    <div class="days ${tWoche?'':'einzeln'}">${tage.map(d=>{const l=liste.filter(t=>t.tag===d);return `<div class="card day ${d===heute()?'today':''}"><h2 ${tWoche?`style="cursor:pointer" onclick="tTag='${d}';tWoche=false;vTermine()"`:''}>${fmtDate(d,{weekday:'short',day:'2-digit',month:'2-digit'})}</h2>${zu(d)?'<p class="muted small">geschlossen</p>':''}${l.map(tKarte).join('')||(zu(d)?'':'<p class="muted small">Keine Termine</p>')}</div>`}).join('')}</div>`);
+}
+function tOeffnen(id){const t=tFind(id);if(!t)return;const s=tStatus(t),zeile=(a,b)=>`<div class="li"><span class="muted" style="min-width:110px">${a}</span><span class="grow">${b}</span></div>`;
+  const aktiv=t.status!=='storniert'&&t.tag+t.bis>=heute()+new Date().toTimeString().slice(0,5);
+  modal(esc(tName(t)),zeile('Wann',tWann(t))+(t.anlass?zeile('Anlass',ANLASS[t.anlass]):'')+(FIL.length>1?zeile('Filiale',esc(filName(t.filiale_id))):'')
+    +(t.art==='sperre'?'':zeile('Status',`<span class="badge ${s[0]}">${s[1]}</span>`))+(t.kundennummer?zeile('Kd.-Nr.',esc(t.kundennummer)):'')+(t.telefon?zeile('Telefon',`<a href="tel:${esc(t.telefon.replace(/[^0-9+]/g,''))}">${esc(t.telefon)}</a>`):'')+(t.notiz&&t.notiz!==tName(t)?zeile('Notiz (intern)',esc(t.notiz)):'')
+    +`<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${!aktiv?'':(t.status==='angefragt'?`<button class="btn accent" onclick="tAktion(${id},'bestaetigen')">Bestätigen</button>`:'')+`<button class="btn ghost" onclick="tZeit(${id})">${t.verknuepfung_id?'Andere Zeit vorschlagen':'Verschieben'}</button><button class="btn ghost" style="color:var(--danger)" onclick="tFrage(${id},'${t.status==='angefragt'?'ablehnen':'absagen'}')">${t.status==='angefragt'?'Ablehnen':t.verknuepfung_id?'Absagen':'Entfernen'}</button>`}
+      ${t.nachname&&kunde(t.verknuepfung_id)?`<button class="btn ghost" onclick="closeModal();go('inbox');threadOeffnen(${t.verknuepfung_id})">Nachricht schreiben</button>`:''}</div>`)}
+async function tAktion(id,aktion){if(tBusy)return;tBusy=true;const t=tFind(id);const r=await api('POST','/dashboard/termine/'+id,{aktion});tBusy=false;
+  toast(r.ok?{bestaetigen:'Termin bestätigt – der Kunde bekommt eine E-Mail',ablehnen:'Anfrage abgelehnt – der Kunde bekommt eine E-Mail',absagen:t&&t.verknuepfung_id?'Termin abgesagt – der Kunde bekommt eine E-Mail':'Entfernt'}[aktion]:r.fehler);
+  closeModal();await termineLaden();render()}
+function tFrage(id,aktion){const t=tFind(id);if(!t)return;
+  modal(aktion==='ablehnen'?'Anfrage ablehnen?':t.verknuepfung_id?'Termin absagen?':'Eintrag entfernen?',`<p><b>${esc(tName(t))}</b><br>${tWann(t)}</p>${t.verknuepfung_id?'<p class="muted small" style="margin-top:8px">Der Kunde bekommt eine E-Mail. Tipp: Mit „Andere Zeit“ können Sie stattdessen etwas vorschlagen.</p>':''}
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn" style="background:var(--danger);color:#fff" onclick="tAktion(${id},'${aktion}')">Ja, ${aktion==='ablehnen'?'ablehnen':t.verknuepfung_id?'absagen':'entfernen'}</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`)}
+const tFelder=(tag,von,bis)=>`<label class="f" for="tnT">Tag</label><input class="input" type="date" id="tnT" min="${heute()}" value="${tag}">
+  <div class="grid two" style="gap:10px"><div><label class="f" for="tnV">Von</label><input class="input" type="time" step="300" id="tnV" value="${von}"></div><div><label class="f" for="tnB">Bis</label><input class="input" type="time" step="300" id="tnB" value="${bis}"></div></div>`;
+const tFuss=(knopf,fn)=>`<p class="small" id="tnE" role="alert" style="color:var(--danger);margin-top:10px;font-weight:700"></p><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn accent" id="tnOk" onclick="${fn}(false)">${knopf}</button><button class="btn ghost" id="tnTz" hidden onclick="${fn}(true)">Trotzdem eintragen</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`;
+function tZeit(id){const t=tFind(id);if(!t)return;tZeitId=id;
+  modal(t.verknuepfung_id?'Andere Zeit vorschlagen':'Verschieben',`<p class="muted">${esc(tName(t))} · bisher ${tWann(t)}</p>${tFelder(t.tag,t.von,t.bis)}${t.verknuepfung_id?'<p class="muted small" style="margin-top:8px">Der Kunde bekommt eine E-Mail und muss die neue Zeit in der App annehmen.</p>':''}${tFuss(t.verknuepfung_id?'Vorschlag senden':'Verschieben','tZeitSenden')}`)}
+let tZeitId=0,tNeuArt='team';
+function tWerte(){const g=x=>document.getElementById(x).value,w={tag:g('tnT'),von:g('tnV').slice(0,5),bis:g('tnB').slice(0,5)};
+  if(!w.tag||!w.von||!w.bis){document.getElementById('tnE').textContent='Bitte Tag und Uhrzeit angeben.';return null}return w}
+async function tSenden(pfad,daten,msg){const ok=document.getElementById('tnOk');if(ok.disabled)return;ok.disabled=true;
+  const r=await api('POST',pfad,daten);ok.disabled=false;
+  if(!r.ok){document.getElementById('tnE').textContent=r.fehler;document.getElementById('tnTz').hidden=!r.belegt;return}
+  closeModal();toast(msg);tTag=daten.tag;await termineLaden();render()}
+function tZeitSenden(trotzdem){const w=tWerte(),t=tFind(tZeitId);if(w&&t)tSenden('/dashboard/termine/'+tZeitId,{aktion:'zeit',...w,trotzdem},t.verknuepfung_id?'Vorschlag gesendet':'Verschoben')}
+function tNeu(art){tNeuArt=art;const f=fil(tFil)||FIL[0];if(!f)return;const sp=art==='sperre',tag=tTag<heute()?heute():tTag;
+  const ks=[...KUNDEN].sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de'));
+  modal(sp?'Zeit sperren':'Termin eintragen',`${FIL.length>1?`<label class="f" for="tnF">Filiale</label><select class="input" id="tnF">${FIL.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+    ${sp?'':`<label class="f" for="tnK">Kunde</label><select class="input" id="tnK"><option value="">Ohne App-Konto (z. B. Telefontermin)</option>${ks.map(k=>`<option value="${k.id}">${esc(kName(k))}${k.kundennummer?' · '+esc(k.kundennummer):''}</option>`).join('')}</select>
+    <label class="f" for="tnA">Anlass</label><select class="input" id="tnA"><option value="">–</option>${Object.keys(ANLASS).map(k=>`<option value="${k}">${ANLASS[k]}</option>`).join('')}</select>`}
+    ${tFelder(tag,'09:00',sp?'12:00':plusMin('09:00',f.termin_minuten))}
+    <label class="f" for="tnN">${sp?'Grund (nur intern)':'Name oder Notiz (nur intern)'}</label><input class="input" id="tnN" maxlength="80" placeholder="${sp?'z. B. Besprechung':'z. B. Name beim Telefontermin'}">
+    ${sp?'<p class="muted small" style="margin-top:6px">In dieser Zeit kann niemand in der App buchen. Bestehende Termine bleiben.</p>':'<p class="muted small" style="margin-top:6px">Bitte nichts über die Gesundheit eintragen. App-Kunden bekommen eine E-Mail mit dem Termin.</p>'}${tFuss(sp?'Sperren':'Eintragen','tNeuSenden')}`);
+  if(!sp)document.getElementById('tnV').addEventListener('change',e=>{const g=fil(+(document.getElementById('tnF')||{}).value)||f;if(e.target.value)document.getElementById('tnB').value=plusMin(e.target.value,g.termin_minuten)})}
+const plusMin=(z,n)=>{const m=Math.min(1439,+z.slice(0,2)*60+ +z.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function tNeuSenden(trotzdem){const w=tWerte();if(!w)return;const g=x=>(document.getElementById(x)||{}).value||'';
+  const d={filiale_id:+g('tnF')||FIL[0].id,art:tNeuArt,...w,notiz:g('tnN').trim(),trotzdem};
+  if(tNeuArt==='team'){d.anlass=g('tnA');if(g('tnK'))d.verknuepfung_id=+g('tnK')}
+  tSenden('/dashboard/termine',d,tNeuArt==='sperre'?'Zeit gesperrt':'Termin eingetragen')}
+
 /* ======== Bereiche, die erst mit der Kunden-App Daten haben ======== */
 const FOLGT={
   inbox:['💬','Nachrichten Ihrer Kunden','Kunden schreiben Ihnen direkt aus der App – Fragen, Fotos, Terminwünsche. Sie antworten hier, auch mit Textbausteinen.'],
   orders:['📦','Aufträge','Brillen, Reparaturen und Kontaktlinsen-Bestellungen mit Status – Ihre Kunden sehen in der App, wann alles abholbereit ist.'],
-  appts:['📅','Termine','Termine, die Kunden in der App buchen, auf Basis Ihrer Öffnungszeiten und Schließtage.'],
   customers:['👥','Kunden','Ihre Kunden, die sich in der App bei Ihnen registriert haben – mit Brillenpass und Verlauf.'],
   news:['📰','News','Neuigkeiten und Angebote, die Ihre Kunden in der App sehen.'],
   reviews:['⭐','Bewertungen','Rückmeldungen Ihrer Kunden nach dem Besuch – und der Weg zu Google-Bewertungen.'],
@@ -602,6 +690,11 @@ function vSettings(){
       <div class="card"><h2>Öffnungszeiten ${esc(f.name)}</h2><div class="hrs">${DAYN.map((d,i)=>`<label for="h${i}" style="font-weight:700">${d}</label><input class="input" id="h${i}" value="${esc(zeitTxt(f.oeffnungszeiten[i]||[]))}" placeholder="geschlossen">`).join('')}</div>
         <p class="muted small" style="margin-top:8px">Format: 08:30–12:00, 14:00–18:00 · leer = geschlossen · * = nur mit Termin</p>
         <label class="f" for="sSlot">Terminlänge in der App-Buchung</label><select class="input" id="sSlot">${[15,20,30,45,60].map(x=>`<option value="${x}" ${f.termin_minuten===x?'selected':''}>${x} Minuten</option>`).join('')}</select>
+        <h2 style="margin-top:18px">Online-Termine</h2>
+        <label class="f" for="sTm">Buchung in der App</label><select class="input" id="sTm">${[['aus','Aus – keine Online-Termine'],['anfrage','Kunde fragt an, Team bestätigt'],['sofort','Sofortbuchung – ohne Bestätigung fix']].map(x=>`<option value="${x[0]}" ${f.termin_modus===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
+        <label class="row" style="margin-top:10px;gap:8px;align-items:flex-start"><input type="checkbox" id="sTx" ${f.termin_extern?'checked':''} style="margin-top:3px"><span>Wir führen unseren Kalender in einem anderen Programm (z. B. IOM oder Google)<br><span class="muted small">Dann prüft Ihr Team jede Anfrage dort und trägt sie selbst ein. Sofortbuchung ist damit nicht möglich.</span></span></label>
+        <label class="f" for="sTp">Wie viele Kunden gleichzeitig?</label><select class="input" id="sTp">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${f.termin_plaetze===n?'selected':''}>${n}</option>`).join('')}</select>
+        <label class="f">Anlässe zur Auswahl</label><div class="tanl">${Object.keys(ANLASS).map(k=>`<label><input type="checkbox" name="sTa" value="${k}" ${f.termin_anlaesse.includes(k)?'checked':''}>${ANLASS[k]}</label>`).join('')}</div>
         <h2 style="margin-top:18px">Kontaktdaten</h2>
         <div class="grid two" style="gap:10px"><div><label class="f" for="sName">Name der Filiale</label><input class="input" id="sName" value="${esc(f.name)}"></div>
           <div><label class="f" for="sAnz">Name in der App</label><input class="input" id="sAnz" value="${esc(f.anzeigename)}" placeholder="${esc(OPT.name+' '+f.name)}"></div>
@@ -628,7 +721,7 @@ async function saveFiliale(id){const $=x=>document.getElementById(x),err=t=>{$('
   const zeiten=[];for(let i=0;i<7;i++){const z=zeitLesen($('h'+i).value);if(typeof z==='string'){err(DAYN[i]+': '+z);$('h'+i).focus();return}zeiten.push(z)}
   const mail=$('sMail').value.trim();if(mail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){err('Bitte eine gültige E-Mail-Adresse eingeben.');$('sMail').focus();return}
   if(!$('sName').value.trim()){err('Bitte einen Namen für die Filiale eingeben.');$('sName').focus();return}
-  const r=await patchFiliale(id,{name:$('sName').value,anzeigename:$('sAnz').value,strasse:$('sStr').value,plz:$('sPlz').value,ort:$('sOrt').value,telefon:$('sTel').value,email:mail,hinweis:$('sNote').value,oeffnungszeiten:zeiten,termin_minuten:+$('sSlot').value},'Filiale gespeichert');
+  const r=await patchFiliale(id,{name:$('sName').value,anzeigename:$('sAnz').value,strasse:$('sStr').value,plz:$('sPlz').value,ort:$('sOrt').value,telefon:$('sTel').value,email:mail,hinweis:$('sNote').value,oeffnungszeiten:zeiten,termin_minuten:+$('sSlot').value,termin_modus:$('sTm').value,termin_extern:$('sTx').checked,termin_plaetze:+$('sTp').value,termin_anlaesse:[...document.querySelectorAll('[name=sTa]:checked')].map(x=>x.value)},'Filiale gespeichert');
   if(!r.ok)err(r.status===400&&r.fehler==='Ungültige Eingabe'?'Bitte die Eingaben prüfen (Telefon nur Ziffern, +, Leerzeichen; PLZ nur Ziffern).':r.fehler)}
 async function addClosed(id){const $=x=>document.getElementById(x),err=t=>{$('cErr').textContent=t};
   const von=$('cVon').value,bis=$('cBis').value||von,grund=$('cGrund').value.trim();
