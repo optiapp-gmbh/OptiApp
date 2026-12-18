@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="App v1.4">
+<meta name="version" content="App v1.5">
 <script>/* Hell/Dunkel: Einstellung am Gerät, Standard Systemeinstellung */
 (function(){var mq=matchMedia('(prefers-color-scheme: dark)');
 window.gtApply=function(t){window.__gtT=t||'system';var r=(__gtT==='light'||__gtT==='dark')?__gtT:(mq.matches?'dark':'light');
@@ -713,7 +713,7 @@ h2,.card b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 
 <script>
 /* ===================== OptiApp Kunden-App v1.0 – Phase 1 (echte Daten, noch ohne Gesundheitsdaten) ===================== */
-const VERSION='App v1.4';
+const VERSION='App v1.5';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 const DAYN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
@@ -995,7 +995,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const onb={schritt:'start',q:'',liste:null,opt:null,filiale:null,daten:{},hinzu:false,token:null};
 function onbZeige(s){onb.schritt=s;$('topbar').hidden=true;$('bnav').hidden=true;$('chatbar').classList.remove('on');closeSheet();$('onb').classList.add('on');onbRender();$('onb').scrollTop=0}
 function optikerHinzu(){onb.hinzu=true;onb.opt=null;onb.filiale=null;onb.q='';onbZeige('wahl')}
-const zurueck=ziel=>`<button class="btn ghost" style="margin-top:10px" onclick="${ziel}">Zurück</button>`;
+const zurueck=ziel=>`<button class="btn ghost" data-zurueck style="margin-top:10px" onclick="${ziel}">Zurück</button>`;
 function pwFeld(id,auto){return `<div class="pwrow"><input class="input" id="${id}" type="password" autocomplete="${auto}" style="padding-right:76px"><button type="button" onclick="const i=document.getElementById('${id}');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Zeigen':'Verbergen'">Zeigen</button></div>`}
 function onbRender(){
   const s=onb.schritt;let h='';
@@ -1115,6 +1115,14 @@ async function start(){
   if(slug&&/^[a-z0-9-]{2,40}$/.test(slug)){onb.hinzu=false;await onbWahl(slug);if(onb.opt)return}
   onbZeige('start');
 }
+/* ======== Android-App (Mein Optiker): Zurück-Taste des Handys ======== */
+/* Nur in der APK vorhanden (Capacitor-Plugin „App“), im Browser passiert nichts */
+(function(){const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(!A||!A.addListener)return;
+  A.addListener('backButton',()=>{
+    if($('sheet').classList.contains('on')){closeSheet();return}
+    if($('onb').classList.contains('on')){const z=$('onb').querySelector('[data-zurueck]');if(z){z.click();return}A.exitApp();return}
+    if(view!=='home'){go('home');return}
+    A.exitApp()})})();
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
   <feImage id="lgMap" x="0" y="0" result="map" preserveAspectRatio="none"/>
